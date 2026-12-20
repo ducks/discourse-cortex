@@ -6,6 +6,8 @@ use serde_json::{Value, json};
 impl Forum {
     pub fn identity(&mut self) -> Result<u64> {
         let data = self.get("api/sessions/current")?;
+        self.cursor
+            .session(&data["data"]["attributes"]["channelPositions"]);
         viewer(
             &data["data"]["attributes"]["currentUser"],
             &self.cfg.username,

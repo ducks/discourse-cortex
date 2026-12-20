@@ -7,6 +7,7 @@ pub mod context;
 pub mod corpus;
 pub mod discovery;
 pub mod discussion;
+mod events;
 pub mod feed;
 pub mod feedback;
 pub mod fold;

@@ -1,6 +1,6 @@
 # Discourse Cortex
 
-Rust CLI and stdio MCP server for a human-editable memory category on headless Discourse. Specs 001 through 010 cover publication, correction, directed associations and cited recall. The forum is the only durable store. Every tool call reads the current viewer's visible data. Embeddings and the network UI are later tasks.
+Rust CLI and stdio MCP server for a human-editable memory category on headless Discourse. Specs 001 through 010 cover publication, correction, directed associations and cited recall. The forum is the only durable store. Every tool call reads the current viewer's visible data.
 
 For an existing forum, [discovery mode](docs/discovery.md) builds a read-only graph directly from ordinary discussions. It requires no Cortex markers or editor list.
 
@@ -66,6 +66,6 @@ From the repository root with the CLI environment configured, run the following 
 
 Open the printed loopback URL within 30 minutes. The URL fragment carries a temporary access token for this viewer. Keep it private. The viewer clears the fragment after loading. Start a new process for another session. The server forces read-only mode and handles forum scans sequentially.
 
-Drag the network to rotate it. Select a topic with the pointer or the keyboard-accessible Topics list. Search to animate two hops and follow numbered source links. Refresh clears the current results and reads the forum again. As with any application displaying private data, close the page when finished. The page does not monitor changes while idle.
+Drag the network to rotate it. Select a topic with the pointer or the keyboard-accessible Topics list. Search to animate two hops and follow numbered source links. Refresh clears the current results and reads the forum again. As with any application displaying private data, close the page when finished. In discovery mode, set `CORTEX_EVENTS=1` before starting the viewer to [refresh from forum events](docs/discovery.md#live-viewer). Automatic refresh is off by default.
 
 The [short film](film/README.md) uses a fixed layout of the same network with real before and after traces. [View the poster](film/poster.jpg).
