@@ -1,4 +1,4 @@
-.PHONY: test plan lint
+.PHONY: test plan lint check-plan
 test: check-plan
 	cargo test --locked
 lint: check-plan
@@ -12,3 +12,7 @@ plan:
 live-%:
 	cargo build --locked
 	python3 scripts/live.py $*
+
+.PHONY: demo-verify
+demo-verify:
+	scripts/demo.sh verify

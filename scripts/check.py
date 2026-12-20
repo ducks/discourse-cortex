@@ -58,7 +58,7 @@ for case in cases:
 plan = Path("docs/plan.md")
 body = """# Implementation order
 
-Each row is a separate branch. Run `arf spec show 001-workspace` for the first task. The validation commands below are targets to implement within each task. The current repository only checks the plan.
+Each row is a separate branch. Run `arf spec show 001-workspace` for the first task. See the ARF status and evidence for each task. Commands after 008 are future implementation targets.
 
 - 001 through 008 deliver the forum-backed memory demo. Stop here to review the actual answer and its citation.
 - 009 through 012 add associations, activation, feedback and summaries. The viewer can start immediately after 010.
