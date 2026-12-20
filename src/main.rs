@@ -20,6 +20,8 @@ enum Command {
         op: String,
     },
     Recall {
+        #[arg(long, value_enum, default_value = "lexical")]
+        mode: cortex::activation::Mode,
         query: String,
         #[arg(long)]
         json: bool,
@@ -74,11 +76,12 @@ fn run() -> Result<Value> {
             op,
         } => f.associate(topic, target, relation, &op),
         Command::Recall {
+            mode,
             query,
             limit,
             explain,
             ..
-        } => f.recall(&query, limit, explain),
+        } => f.recall_mode(&query, limit, explain, mode),
         Command::Resolve { topic } => f.resolve(topic),
         Command::Correct {
             topic,

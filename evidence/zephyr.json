@@ -1,0 +1,75 @@
+[
+  {
+    "authorId": 1,
+    "components": {
+      "activation": {
+        "hops": [
+          0.0,
+          0.0
+        ],
+        "incoming": [
+          {},
+          {}
+        ],
+        "seed": 1.0
+      },
+      "lexical": 1
+    },
+    "excerpt": "The Zephyr project needs a deployment review. 11",
+    "postId": 125,
+    "postNumber": 1,
+    "score": 1.0,
+    "topicId": 92,
+    "url": "http://127.0.0.1:4591/t/-/92/1"
+  },
+  {
+    "authorId": 1,
+    "components": {
+      "activation": {
+        "hops": [
+          0.4,
+          0.0
+        ],
+        "incoming": [
+          {
+            "92": 0.4
+          },
+          {}
+        ],
+        "seed": 0.0
+      },
+      "lexical": 0
+    },
+    "excerpt": "Deployment uses a dedicated cluster. 11",
+    "postId": 126,
+    "postNumber": 1,
+    "score": 0.4,
+    "topicId": 93,
+    "url": "http://127.0.0.1:4591/t/-/93/1"
+  },
+  {
+    "authorId": 1,
+    "components": {
+      "activation": {
+        "hops": [
+          0.0,
+          0.16000000000000003
+        ],
+        "incoming": [
+          {},
+          {
+            "93": 0.16000000000000003
+          }
+        ],
+        "seed": 0.0
+      },
+      "lexical": 0
+    },
+    "excerpt": "The cluster lives in Helsinki. 11",
+    "postId": 127,
+    "postNumber": 1,
+    "score": 0.16000000000000003,
+    "topicId": 94,
+    "url": "http://127.0.0.1:4591/t/-/94/1"
+  }
+]

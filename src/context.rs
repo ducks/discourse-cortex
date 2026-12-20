@@ -1,3 +1,4 @@
+use crate::activation::Mode;
 use crate::{Error, Result, http::Forum};
 use serde_json::{Value, json};
 fn truncate(s: &str, n: usize) -> &str {
@@ -9,28 +10,39 @@ fn truncate(s: &str, n: usize) -> &str {
 }
 impl Forum {
     pub fn recall(&mut self, query: &str, limit: usize, explain: bool) -> Result<Value> {
+        self.recall_mode(query, limit, explain, Mode::Lexical)
+    }
+    pub fn recall_mode(
+        &mut self,
+        query: &str,
+        limit: usize,
+        explain: bool,
+        mode: Mode,
+    ) -> Result<Value> {
         if !(1..=10).contains(&limit) {
             return Err(Error::Invalid);
         }
         for _ in 0..2 {
-            match self.read_once(query, limit, explain) {
+            match self.read_once(query, limit, explain, mode) {
                 Err(Error::Changed) => continue,
                 other => return other,
             }
         }
         Err(Error::Changed)
     }
-    fn read_once(&mut self, query: &str, limit: usize, explain: bool) -> Result<Value> {
-        let (items, conflict) = self.candidates(query)?;
+    fn read_once(&mut self, query: &str, limit: usize, explain: bool, mode: Mode) -> Result<Value> {
+        let (items, conflict) = self.candidates(query, mode)?;
         let mut truncated = items.len() > limit;
         let mut budget = 4096;
         let mut hits = vec![];
         for item in items.iter().take(limit) {
             let tid = item.topic.id;
-            match self.topic(tid) {
-                Ok(t) if t == item.topic => (),
-                Ok(_) | Err(Error::Denied) => return Err(Error::Changed),
-                Err(e) => return Err(e),
+            if matches!(mode, Mode::Lexical) {
+                match self.topic(tid) {
+                    Ok(t) if t == item.topic => (),
+                    Ok(_) | Err(Error::Denied) => return Err(Error::Changed),
+                    Err(e) => return Err(e),
+                }
             }
             let post = &item.topic.posts[item.index];
             let excerpt = truncate(&item.text, 500.min(budget));
@@ -41,7 +53,7 @@ impl Forum {
             budget -= excerpt.len();
             let mut hit = json!({"topicId":tid,"postId":post.id,"postNumber":post.post_number,"authorId":post.user_id,"url":self.link(tid,post.post_number),"excerpt":excerpt,"score":item.score});
             if explain {
-                hit["components"] = json!({"lexical":item.score})
+                hit["components"] = item.components.clone()
             }
             hits.push(hit)
         }
