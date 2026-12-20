@@ -5,7 +5,8 @@ backup = "Surface the source URL and conflict status without choosing a winner."
 
 [context]
 id = "005-corrections"
-status = "in_progress"
+status = "complete"
+commit = "463b08c9409e19f9c00b6a4b9bd37111f7d3d212"
 branch = "feature/005-corrections"
 depends_on = ["004-memory"]
 spec = "docs/protocol.md"

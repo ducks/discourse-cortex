@@ -5,7 +5,7 @@ backup = "Fail closed on incomplete scans. Keep the lexical scorer as the perman
 
 [context]
 id = "006-recall"
-status = "planned"
+status = "in_progress"
 branch = "feature/006-recall"
 depends_on = ["005-corrections"]
 spec = "docs/protocol.md"
