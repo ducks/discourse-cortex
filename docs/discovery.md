@@ -57,3 +57,20 @@ The Rust viewer remembers the initial session channel positions and first topic 
 A visible tab also reconciles after about a minute without events. If event polling fails, the viewer requests a fresh snapshot and backs off event checks for one minute. Missing event metadata uses periodic refresh. A failed refresh clears displayed results. Search always rechecks the forum. Access changes may take until the next successful check or reconciliation to appear.
 
 For the live Chromium test, use the disposable fixture, installed viewer dependencies and Playwright. Point `CHROMIUM` at the browser binary and set `CORTEX_DISPOSABLE_ORIGIN=http://127.0.0.1:4591` before running `make live-refresh`.
+
+## Meta search pilot
+
+Run `make eval-meta` with the original `evidence-private/meta.json` capture. The runner checks the digest in `tests/meta-queries.json`. It writes each top-five topic and post ranking to `evidence-private/meta-report.json`. A new capture needs a new set of labels. The checked-in [rankings](../evidence/meta-rankings.tsv) contain numeric topic and post references only alongside the test queries.
+
+I chose 24 queries with one intended topic each after inspecting the 36-topic sample. Eight use direct terms, eight paraphrase an intent and eight ask for a related resource. Four more have no intended answer in the sample. Labels were committed before running the comparison. This is a small exploratory test on a link-enriched sample. The intended topics reflect one judgment, and other answers may also be useful. The keyword baseline uses Cortex lexical scoring. Native Discourse search was outside this test.
+
+| Ranking | First | Top five | Mean reciprocal rank at five | Opener in top five | Hits on absent questions |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Keyword | 13/24 | 19/24 | 0.6417 | 18/24 | 3/4 |
+| Graph | 12/24 | 20/24 | 0.6424 | 18/24 | 3/4 |
+| Keyword first, graph for remaining slots | 13/24 | 20/24 | 0.6632 | 18/24 | 3/4 |
+| Same with a term frequency check | 13/24 | 20/24 | 0.6632 | 18/24 | 2/4 |
+
+The opener count measures which post was selected. A reply can be more useful than the opener. For example, the graph retrieved [the upgrade notification setting](https://meta.discourse.org/t/-/212994/2) at rank two when keyword search missed that topic entirely. The graph also pushed the target for the bundled plugins query from first to second and the small-screen pagination target from second to third.
+
+The last two variants were added after inspecting the first results. The frequency check suppresses results unless at least one query term occurs in one to half of the topics. It eliminated the passport mismatch but still returned results for laptop battery replacement and phishing response. Only the evaluation example implements these variants. The top-five gain of 4.2 percentage points falls short of the proposed five-point threshold in [the demo plan](demo.md). Keep defaults unchanged and collect independent questions before drawing conclusions about ranking quality.

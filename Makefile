@@ -28,3 +28,8 @@ live-refresh:
 	cargo build --locked
 	npm --prefix web run build
 	node scripts/test-refresh.cjs
+
+.PHONY: eval-meta
+eval-meta:
+	cargo build --locked --example eval_meta
+	python3 scripts/eval_meta.py evidence-private/meta.json

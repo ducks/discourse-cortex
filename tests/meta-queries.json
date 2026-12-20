@@ -1,0 +1,33 @@
+{
+  "sha256":"02b8a101532ea04a385f08c11bccdfac741fc5605b85593d1a3ec92cfa69e640",
+  "cases":[
+    ["direct","infinite scrolling",30804],
+    ["direct","shared edits",167583],
+    ["direct","theme CLI",82950],
+    ["direct","install plugins self hosted",19157],
+    ["direct","Discourse Captcha",291383],
+    ["direct","content localization",370000],
+    ["direct","data explorer",32566],
+    ["direct","spam detection",343541],
+    ["paraphrase","query production database with SQL",32566],
+    ["paraphrase","collaboratively edit a post",167583],
+    ["paraphrase","private github theme setup",82584],
+    ["paraphrase","organize theme code into separate files",119369],
+    ["paraphrase","lightweight interface for older browsers",395104],
+    ["paraphrase","which plugins are included by default",373574],
+    ["paraphrase","translation breaks layout",344496],
+    ["paraphrase","remind readers to rest their eyes",140248],
+    ["related","page numbers alternative scrolling design",30804],
+    ["related","page numbers on small screens",395104],
+    ["related","AI agents signing up prevention plugin",291383],
+    ["related","AI crawlers automated registration challenge",291383],
+    ["related","AI agents signing up automatic moderation",343541],
+    ["related","old version discourse image upgrade alerts",212994],
+    ["related","split theme Javascript local development tool",82950],
+    ["related","shared edits self hosted installation instructions",19157],
+    ["absent","kubernetes horizontal pod autoscaler",null],
+    ["absent","how do I renew a passport",null],
+    ["absent","replace my laptop battery",null],
+    ["absent","private git repository phishing incident response",null]
+  ]
+}

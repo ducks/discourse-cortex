@@ -29,3 +29,4 @@ Each row is a separate branch. Run `arf spec show 001-workspace` for the first t
 | `feature/018-release` | Verify recovery and package a reproducible demo | 016, 017 | `make verify-release` |
 | `feature/019-discovery` | Infer a read-only network from ordinary discussions | 010 | `make live-discovery` |
 | `feature/020-index` | Reuse discovery signals and term postings across searches | 019 | `make live-index` |
+| `feature/021-meta-evaluation` | Measure topic discovery on a fixed public forum snapshot | 020 | `make eval-meta` |
