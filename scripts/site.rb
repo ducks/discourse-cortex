@@ -1,0 +1,52 @@
+# Only for the disposable Discourse integration instance.
+abort unless Rails.env.development? && ActiveRecord::Base.connection.current_database == "cortex_disposable" && GlobalSetting.redis_db.to_i == 12
+SiteSetting.topic_voting_enabled = false
+path = "/tmp/cortex-fixture.json"
+group = Group.find_or_create_by!(name: "cortexreaders")
+system = Discourse.system_user
+case ENV.fetch("FIXTURE")
+when "pages"
+  data = JSON.parse(File.read(path))
+  user = User.find(data["editor"]["id"])
+  posts = (1..51).map do |n|
+    PostCreator.create!(user, title: "Pagination reference number #{n}", raw: "Page #{n} contains test data.\n\nAnother paragraph.\n\nCortex v1 remember op=#{SecureRandom.uuid}", category: data["pages"], skip_validations: true, skip_jobs: true)
+  end
+  (2..23).each do |n|
+    raw = n == 23 ? "Cortex v1 correct base=1\n\nLast visible replacement." : "Ordinary pagination reply number #{n}."
+    p = PostCreator.create!(user, topic_id: posts.first.topic_id, raw: raw, skip_validations: true, skip_jobs: true)
+    p.update_columns(hidden: true) if n == 10
+  end
+  data["long"] = posts.first.topic_id
+  data["ids"] = posts.map(&:topic_id)
+  File.write(path, data.to_json)
+when "setup"
+  SiteSetting.disable_emails = "yes"
+  SiteSetting.rate_limit_create_topic = 0
+  SiteSetting.rate_limit_create_post = 0
+  SiteSetting.unique_posts_mins = 0
+  SiteSetting.allow_duplicate_topic_titles = true
+  SiteSetting.approve_post_count = 1
+  result = {}
+  %w[writer editor outsider queued visitor].each do |role|
+    name = "cx#{role}"
+    pw = SecureRandom.hex(20)
+    user = User.find_or_initialize_by(username: name)
+    user.update!(email: "#{name}@example.org", active: true, approved: true, password: pw, trust_level: role == "queued" ? 0 : 2)
+    user.activate unless user.email_confirmed?
+    group.add(user) unless role == "outsider" || group.users.exists?(user.id)
+    key = ApiKey.create!(user: user, created_by: system, description: "Cortex test")
+    result[role] = {id: user.id, username: name, key: key.key, password: pw}
+  end
+  %w[corpus pages].each do |name|
+    category = Category.find_or_initialize_by(name: "Cortex #{name}")
+    category.user = system
+    category.set_permissions(group => :full)
+    category.save!
+    result[name] = category.id
+  end
+  post = PostCreator.create!(system, title: "Cortex permission sentinel", raw: "This topic verifies the private test category.", category: result["corpus"], skip_validations: true)
+  result["sentinel"] = post.topic_id
+  File.open(path,"w",0600){|f| f.write(result.to_json)}
+else
+  abort "unknown fixture"
+end

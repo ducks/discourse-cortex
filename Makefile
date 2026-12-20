@@ -8,3 +8,7 @@ check-plan:
 	python3 scripts/check.py
 plan:
 	python3 scripts/check.py --write
+
+live-%:
+	cargo build --locked
+	python3 scripts/live.py $*

@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd /tmp/cortex-site
+export DISCOURSE_DEV_DB=cortex_disposable DISCOURSE_HEADLESS=true DISCOURSE_REDIS_DB=12 DISCOURSE_MESSAGE_BUS_REDIS_DB=12
+case "$1" in
+  serve)
+    export UNICORN_BIND_ALL=1 UNICORN_WORKERS=1
+    DISCOURSE_RELATIVE_URL_ROOT=/forum bin/rails s -p 4592 >/tmp/cortex-prefix.log 2>&1 &
+    exec bin/rails s -p 4591 >/tmp/cortex-root.log 2>&1 ;;
+  *) FIXTURE="$1" bin/rails runner /tmp/cortex-site.rb ;;
+esac
