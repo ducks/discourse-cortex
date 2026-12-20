@@ -5,7 +5,8 @@ backup = "Use explicit refresh and full reads if event access fails."
 
 [context]
 id = "016-refresh"
-status = "planned"
+status = "complete"
+commit = "b1d56e2b0ef13580aa4dc49bfa6aa36dae41bc85"
 branch = "feature/016-refresh"
 depends_on = ["015-viewer"]
 spec = "docs/protocol.md"
