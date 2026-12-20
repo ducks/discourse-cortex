@@ -1,0 +1,15 @@
+what = "Bootstrap the Rust client and configuration"
+why = "Every later adapter needs one validated forum identity."
+how = "Create Cargo.toml, src/{lib,config,error,main}.rs, Cargo.lock and make targets. Use clap, serde, url and blocking reqwest with rustls to match synchronous mcp-stdio. Parse env once, redact key in Debug, expose typed outcomes from protocol.md. Add tests/config.rs."
+backup = "Keep all network commands unavailable until configuration passes."
+
+[context]
+id = "001-workspace"
+status = "planned"
+branch = "feature/001-workspace"
+depends_on = []
+spec = "docs/protocol.md"
+upstream = "discourse/headless@62ec20c2b9f"
+acceptance = ["Prefix /forum/ survives URL joins.","Missing keys, HTTP off loopback and unknown write flags fail.","No secret in CLI output."]
+validation = ["cargo test --locked --test config"]
+evidence = ["evidence/001-workspace.md"]

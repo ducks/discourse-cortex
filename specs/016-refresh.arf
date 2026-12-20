@@ -1,0 +1,15 @@
+what = "Refresh views without relying on event delivery"
+why = "Missed edits and permission changes must never leave cached context authoritative."
+how = "Implement src/events.rs behind a flag. Probe API key permission for event-polls. Bootstrap positions from session and discussion metadata, batch up to 32 channels, advance only after processing and rescan on reset or reconnect. Clear displayed data on identity change. Reconcile on focus and before every recall."
+backup = "Use explicit refresh and full reads if event access fails."
+
+[context]
+id = "016-refresh"
+status = "planned"
+branch = "feature/016-refresh"
+depends_on = ["015-viewer"]
+spec = "docs/protocol.md"
+upstream = "discourse/headless@62ec20c2b9f"
+acceptance = ["Compare event-assisted refresh with clean rescan after edit, delete, disconnect and access loss.","Bound idle request rate and check shutdown.","No stale answer when events are unavailable."]
+validation = ["make live-refresh"]
+evidence = ["evidence/016-refresh.md"]

@@ -1,0 +1,15 @@
+what = "Resolve edits and correction replies"
+why = "A fresh answer must follow a human correction even if the title and post ID stay unchanged."
+how = "Implement src/fold.rs and cortex correct. Read current head before posting. Fold approved correction chains, reject stale bases and quarantine forks. Add tests for quoted markers, unsupported versions, untrusted authors, edited bodies and missing parents."
+backup = "Surface the source URL and conflict status without choosing a winner."
+
+[context]
+id = "005-corrections"
+status = "planned"
+branch = "feature/005-corrections"
+depends_on = ["004-memory"]
+spec = "docs/protocol.md"
+upstream = "discourse/headless@62ec20c2b9f"
+acceptance = ["Human edit changes canonical text on reread.","Reply 23 supersedes opener.","Competing corrections exclude the topic.","Outsider text never wins."]
+validation = ["make live-corrections"]
+evidence = ["evidence/005-corrections.md"]

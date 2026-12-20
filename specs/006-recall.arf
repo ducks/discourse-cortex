@@ -1,0 +1,15 @@
+what = "Return bounded cited context from a cold start"
+why = "The minimum useful product is a correct answer after deleting all client state."
+how = "Implement src/{corpus,rank,context}.rs and cortex recall QUERY --json. Tokenize lowercase alphanumeric words, deduplicate query terms, sum 3 per title match and 1 per current-body match. Ignore zero scores. Sort descending then numeric topic ID ascending. Recheck selected sources, apply byte limits and exclude control records."
+backup = "Fail closed on incomplete scans. Keep the lexical scorer as the permanent comparison baseline."
+
+[context]
+id = "006-recall"
+status = "planned"
+branch = "feature/006-recall"
+depends_on = ["005-corrections"]
+spec = "docs/protocol.md"
+upstream = "discourse/headless@62ec20c2b9f"
+acceptance = ["Fresh process returns Oslo with exact post link.","Old assertion cannot match.","Unrelated query gives empty hits.","Deleted, moved or revoked sources disappear.","Unicode stays valid."]
+validation = ["make live-recall"]
+evidence = ["evidence/006-recall.md"]

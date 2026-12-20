@@ -1,0 +1,15 @@
+what = "Verify recovery and package a reproducible demo"
+why = "The forum should be sufficient to recreate the application state after a clean install."
+how = "Document Nix build, least-privilege credentials, supported API revision, key rotation, model opt-ins and reversible upgrades. Create make release with date-version artifacts. Restore a disposable Discourse backup, rebuild Cortex from scratch and compare normalized IDs, edges and citations with origin remapped."
+backup = "Rollback the client binary only. No forum schema migration or automatic deletion."
+
+[context]
+id = "018-release"
+status = "planned"
+branch = "feature/018-release"
+depends_on = ["016-refresh","017-learning"]
+spec = "docs/protocol.md"
+upstream = "discourse/headless@62ec20c2b9f"
+acceptance = ["A clean installation needs only forum configuration for baseline mode.","Restored results match.","Old key fails after rotation.","Run all baseline gates without optional models.","Record experimental features left disabled."]
+validation = ["make verify-release"]
+evidence = ["evidence/018-release.md"]

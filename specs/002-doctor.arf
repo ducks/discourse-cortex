@@ -1,0 +1,15 @@
+what = "Prove authenticated access to headless Discourse"
+why = "A working anonymous feed can mask broken key authentication."
+how = "Implement src/http.rs, src/session.rs and cortex doctor. Provision an isolated headless site, private test category, two allowed writers and an outsider. Probe session, category feed and a known sentinel discussion. Record version, numeric viewer and request statuses only."
+backup = "Stop at a documented API gap and add a separate upstream spec if the required key cannot read the route."
+
+[context]
+id = "002-doctor"
+status = "planned"
+branch = "feature/002-doctor"
+depends_on = ["001-workspace"]
+spec = "docs/protocol.md"
+upstream = "discourse/headless@62ec20c2b9f"
+acceptance = ["Allowed principal sees sentinel.","Wrong username and guest downgrade fail.","Outsider cannot read sentinel.","Only versioned routes contacted.","Repeat under /forum/."]
+validation = ["make live-doctor"]
+evidence = ["evidence/002-doctor.md"]

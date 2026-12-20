@@ -1,0 +1,15 @@
+what = "Serve the first three tools over stdio"
+why = "Independent model sessions need the same semantics as the CLI."
+how = "Add src/bin/cortex-mcp.rs and src/tools.rs using the mcp-stdio Server trait. Implement initialize, listing through the crate and typed recall, remember and correct handlers. Gate mutations on writer configuration. Launch two real child processes from tests/mcp.rs."
+backup = "Disable the adapter and keep the CLI receipt format stable."
+
+[context]
+id = "007-mcp"
+status = "planned"
+branch = "feature/007-mcp"
+depends_on = ["006-recall"]
+spec = "docs/protocol.md"
+upstream = "discourse/headless@62ec20c2b9f"
+acceptance = ["Read-only tool list excludes mutations and direct calls are denied.","Malformed inputs return tool errors.","Only protocol messages on stdout.","A second process sees the first write."]
+validation = ["make live-mcp"]
+evidence = ["evidence/007-mcp.md"]

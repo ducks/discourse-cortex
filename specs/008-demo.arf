@@ -1,0 +1,15 @@
+what = "Prove the human correction loop on one forum"
+why = "This demonstrates the unique value of a human-editable backend before adding graph features."
+how = "Add scripts/demo.sh with provision, seed, verify and report subcommands. Require an explicit disposable origin for mutations. Capture sanitized request paths and citation IDs. Execute docs/demo.md with two fresh MCP sessions and an actual browser correction."
+backup = "If the UI cannot post a correction, keep this milestone open and document the failing request."
+
+[context]
+id = "008-demo"
+status = "planned"
+branch = "feature/008-demo"
+depends_on = ["007-mcp"]
+spec = "docs/protocol.md"
+upstream = "discourse/headless@62ec20c2b9f"
+acceptance = ["No Cortex storage survives between sessions.","One forum topic is shared across clients.","Updated fact and link returned.","Negative access and no-match controls pass.","No fallback route."]
+validation = ["make demo-verify"]
+evidence = ["evidence/008-demo.md"]
