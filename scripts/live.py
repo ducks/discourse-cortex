@@ -125,5 +125,7 @@ def recall():
         fixture("restore")
     assert read(token)[0]["postId"]==r["postId"]
     print("Fresh citation, UTF-8, old text, unrelated, deletion, move, revoke and restore passed")
+def mcp():
+    subprocess.run(["cargo","test","--locked","--test","mcp","--","--ignored"],check=True,env=dict(os.environ)|env())
 if __name__=="__main__":
     globals()[sys.argv[1]]()

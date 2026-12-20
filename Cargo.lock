@@ -178,6 +178,7 @@ name = "cortex"
 version = "20261220.0.0"
 dependencies = [
  "clap",
+ "mcp-stdio",
  "reqwest",
  "scraper",
  "serde",
@@ -698,6 +699,15 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "mcp-stdio"
+version = "20260721.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d91e932cb3a66f83ce10c09772774197f2ccb53726c789173b9e0272cc284787"
+dependencies = [
+ "serde_json",
 ]
 
 [[package]]

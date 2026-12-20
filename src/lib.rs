@@ -12,4 +12,5 @@ pub mod http;
 pub mod marker;
 pub mod rank;
 pub mod session;
+pub mod tools;
 pub mod write;

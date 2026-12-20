@@ -1,5 +1,6 @@
 use crate::{Error, Result};
 use url::Url;
+#[derive(Clone)]
 pub struct Config {
     pub base: Url,
     pub category: u64,
