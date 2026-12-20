@@ -5,7 +5,7 @@ backup = "If the UI cannot post a correction, keep this milestone open and docum
 
 [context]
 id = "008-demo"
-status = "planned"
+status = "in_progress"
 branch = "feature/008-demo"
 depends_on = ["007-mcp"]
 spec = "docs/protocol.md"
