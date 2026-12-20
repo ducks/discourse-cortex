@@ -1,0 +1,15 @@
+[
+  {"id":"fresh-process","task":8,"given":"Published opener 1 says Dublin. Trusted reply 23 corrects base 1 to Oslo.","when":"New reader asks Parcel deployment region","expect":{"head":23,"contains":"Oslo","excludes":["Dublin"]}},
+  {"id":"edit-in-place","task":5,"given":"Trusted opener 1 edited from Dublin to Oslo, marker unchanged","when":"Rebuild with identical post IDs","expect":{"head":1,"contains":"Oslo","excludes":["Dublin"]}},
+  {"id":"fork","task":5,"given":"Trusted replies 2 and 3 both correct base 1","when":"Resolve topic","expect":{"status":"conflict","hits":[]}},
+  {"id":"quotation","task":5,"given":"A trusted reply quotes a correction inside blockquote","when":"Resolve topic","expect":{"head":1}},
+  {"id":"untrusted","task":5,"given":"Untrusted poster supplies a syntactically valid correction","when":"Resolve topic","expect":{"head":1}},
+  {"id":"missing-page","task":3,"given":"First page has a cursor, second page unavailable","when":"Read topic","expect":{"status":"incomplete","hits":[]}},
+  {"id":"queued","task":4,"given":"Creation returns 202 enqueued","when":"Record receipt","expect":{"status":"pending","postAttempts":1,"url":null}},
+  {"id":"revoked","task":6,"given":"Reader loses access before recall","when":"Query previous fact","expect":{"hits":[],"disclosedIds":[]}},
+  {"id":"ranking","task":6,"given":"Topic 7 title Parcel and text Oslo. Topic 9 title Region and text Parcel","when":"Query Parcel Oslo","expect":{"order":[7,9],"scores":[4,1]}},
+  {"id":"chain","task":10,"given":{"seed":1,"edges":[[1,2,1],[2,3,1]]},"when":"Two rounds","expect":{"scores":[1,0.4,0.16]}},
+  {"id":"cycle","task":10,"given":{"seed":1,"edges":[[1,2,1],[2,1,1]]},"when":"Two rounds","expect":{"scores":[1.16,0.4]}},
+  {"id":"feedback","task":11,"given":{"seed":1,"edges":[[1,2,1.25],[1,3,1]]},"when":"Two rounds","expect":{"scores":[1,0.2222222222,0.1777777778]}},
+  {"id":"stale-draft","task":12,"given":"Published summary cites a source whose digest changed","when":"Recall summary","expect":{"hits":[]}}
+]

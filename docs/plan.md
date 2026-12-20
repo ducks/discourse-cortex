@@ -1,0 +1,29 @@
+# Implementation order
+
+Each row is a separate branch. Run `arf spec show 001-workspace` for the first task. The validation commands below are targets to implement within each task. The current repository only checks the plan.
+
+- 001 through 008 deliver the forum-backed memory demo. Stop here to review the actual answer and its citation.
+- 009 through 012 add associations, activation, feedback and summaries. The viewer can start immediately after 010.
+- 013, 014 and 017 measure whether extra complexity helps. 015 and 016 cover the network UI and refresh.
+- 018 rehearses recovery and packaging. Optional experiments need a documented outcome even if disabled.
+
+| Branch | Deliverable | Requires | Acceptance command |
+|---|---|---|---|
+| `feature/001-workspace` | Bootstrap the Rust client and configuration | none | `cargo test --locked --test config` |
+| `feature/002-doctor` | Prove authenticated access to headless Discourse | 001 | `make live-doctor` |
+| `feature/003-reader` | Read complete permission-scoped discussions | 002 | `make live-reader` |
+| `feature/004-memory` | Publish and recognize one durable memory | 003 | `make live-remember` |
+| `feature/005-corrections` | Resolve edits and correction replies | 004 | `make live-corrections` |
+| `feature/006-recall` | Return bounded cited context from a cold start | 005 | `make live-recall` |
+| `feature/007-mcp` | Serve the first three tools over stdio | 006 | `make live-mcp` |
+| `feature/008-demo` | Prove the human correction loop on one forum | 007 | `make demo-verify` |
+| `feature/009-links` | Persist directed associations as visible replies | 008 | `make live-links` |
+| `feature/010-activation` | Traverse two hops with an explanation | 009 | `cargo test --locked --test activation` |
+| `feature/011-feedback` | Learn bounded edge preferences from explicit feedback | 010 | `make live-feedback` |
+| `feature/012-reflect` | Produce inspectable summaries with evidence | 008 | `make live-reflect` |
+| `feature/013-evaluation` | Measure retrieval against labeled questions | 010, 011, 012 | `make eval` |
+| `feature/014-embeddings` | Test local semantic retrieval as an optional feature | 013 | `make eval-semantic` |
+| `feature/015-viewer` | Visualize the same recall as a navigable network | 010 | `make test-viewer` |
+| `feature/016-refresh` | Refresh views without relying on event delivery | 015 | `make live-refresh` |
+| `feature/017-learning` | Evaluate a learned ranker against fixed propagation | 013, 014 | `make eval-ranker` |
+| `feature/018-release` | Verify recovery and package a reproducible demo | 016, 017 | `make verify-release` |
