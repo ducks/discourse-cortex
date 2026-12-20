@@ -5,7 +5,8 @@ backup = "Drop invalid edges and keep direct retrieval."
 
 [context]
 id = "009-links"
-status = "planned"
+status = "complete"
+commit = "d7c5a51682af24d5dcb4e1f02eb70299b4bfd185"
 branch = "feature/009-links"
 depends_on = ["008-demo"]
 spec = "docs/protocol.md"
