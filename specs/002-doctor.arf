@@ -5,7 +5,7 @@ backup = "Stop at a documented API gap and add a separate upstream spec if the r
 
 [context]
 id = "002-doctor"
-status = "planned"
+status = "in_progress"
 branch = "feature/002-doctor"
 depends_on = ["001-workspace"]
 spec = "docs/protocol.md"

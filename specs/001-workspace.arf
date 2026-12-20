@@ -5,7 +5,8 @@ backup = "Keep all network commands unavailable until configuration passes."
 
 [context]
 id = "001-workspace"
-status = "planned"
+status = "complete"
+commit = "695949ff6faf1587e12c8045a051704ddc94b43a"
 branch = "feature/001-workspace"
 depends_on = []
 spec = "docs/protocol.md"
