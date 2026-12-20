@@ -193,5 +193,26 @@ def activation():
         fixture("show-link")
     assert ask(*opts)==hits
     print(json.dumps(hits,indent=2))
+def feedback():
+    links()
+    cfg=env(category="links",write=True)
+    a,b,c=[n["topicId"] for n in call("graph",config=cfg)["nodes"]]
+    call("associate","--topic",a,"--target",c,"--relation","related","--op",uuid.uuid4(),config=cfg)
+    def split(w):
+        hits=call("recall","Zephyr","--mode","graph","--explain",config=cfg)["hits"]
+        parts={h["topicId"]:h["components"]["activation"]["hops"][0] for h in hits}
+        assert abs(parts[b]-.4*w/(1+w))<1e-6 and abs(parts[c]-.4/(1+w))<1e-6
+        print("weight",w,parts)
+    def vote(delta,role="editor",error=None):
+        return call("reinforce","--topic",a,"--edge",2,"--delta",delta,"--op",uuid.uuid4(),config=env(role=role,category="links",write=True),error=error)
+    vote(1,"writer","access_denied")
+    vote(2,error="invalid_input")
+    split(1)
+    vote(1)
+    split(1.25)
+    vote(-1)
+    split(.75)
+    fixture("drop-feedback")
+    split(1.25)
 if __name__=="__main__":
     globals()[sys.argv[1]]()

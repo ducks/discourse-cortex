@@ -46,6 +46,7 @@ pub struct Edge {
     pub relation: Relation,
     pub post_id: u64,
     pub post_number: u64,
+    pub weight: f64,
 }
 pub struct Network {
     pub nodes: BTreeMap<u64, Topic>,
@@ -76,13 +77,16 @@ impl Network {
                     continue;
                 };
                 if nodes.contains_key(&target) {
-                    unique.entry((source, target, relation)).or_insert(Edge {
-                        source,
-                        target,
-                        relation,
-                        post_id: p.id,
-                        post_number: p.post_number,
-                    });
+                    unique
+                        .entry((source, target, relation))
+                        .or_insert_with(|| Edge {
+                            weight: crate::feedback::weight(t, p, editors),
+                            source,
+                            target,
+                            relation,
+                            post_id: p.id,
+                            post_number: p.post_number,
+                        });
                 }
             }
         }

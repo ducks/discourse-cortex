@@ -42,6 +42,14 @@ struct Associate {
     relation: crate::graph::Relation,
     op: String,
 }
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Reinforce {
+    topic: u64,
+    edge: u64,
+    delta: i8,
+    op: String,
+}
 fn tool(name: &str, description: &str, properties: Value, required: &[&str]) -> Tool {
     Tool {
         name: name.into(),
@@ -72,6 +80,10 @@ impl Tools {
                 let a: Associate = decode(args)?;
                 connect()?.associate(a.topic, a.target, a.relation, &a.op)
             }
+            "reinforce" if self.0.write => {
+                let a: Reinforce = decode(args)?;
+                connect()?.reinforce(a.topic, a.edge, a.delta, &a.op)
+            }
             "correct" if self.0.write => {
                 let c: Correct = decode(args)?;
                 if c.topic == 0 || c.base == 0 {
@@ -101,6 +113,12 @@ impl Server for Tools {
             &["query"],
         )];
         if self.0.write {
+            tools.push(tool(
+                "reinforce",
+                "Vote on an association by its reply number.",
+                json!({"topic":id,"edge":id,"delta":{"enum":[-1,1]},"op":op}),
+                &["topic", "edge", "delta", "op"],
+            ));
             tools.push(tool("associate","Link two visible memories with a directed relation.",json!({"topic":id,"target":id,"relation":{"enum":["related","depends_on","cites"]},"op":op}),&["topic","target","relation","op"]));
             tools.push(tool(
                 "remember",

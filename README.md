@@ -1,6 +1,6 @@
 # Discourse Cortex
 
-Rust CLI and stdio MCP server for a human-editable memory category on headless Discourse. Specs 001 through 010 cover publication, correction, directed associations and cited recall. The forum is the only durable store. Every tool call reads the current viewer's visible data. Feedback, embeddings and the network UI are later tasks.
+Rust CLI and stdio MCP server for a human-editable memory category on headless Discourse. Specs 001 through 010 cover publication, correction, directed associations and cited recall. The forum is the only durable store. Every tool call reads the current viewer's visible data. Embeddings and the network UI are later tasks.
 
 ## Run
 
@@ -48,6 +48,8 @@ Use topic IDs for two visible memories in the configured category. Relations are
 
     cortex recall Zephyr --mode graph --explain
 
-MCP recall accepts the same options as JSON fields, for example `{"query":"Zephyr","mode":"graph","explain":true}`. Lexical mode stays the default. Graph mode normalizes lexical hits to a maximum of 1 and sends 40% of each score along visible outgoing links twice. Every relation currently has unit weight. Incoming contributions are keyed by the previous topic ID for each hop. Cycles can contribute back to the seed on the second hop. Scores describe relevance, never confidence in a claim.
+MCP recall accepts the same options as JSON fields, for example `{"query":"Zephyr","mode":"graph","explain":true}`. Lexical mode stays the default. Graph mode normalizes lexical hits to a maximum of 1 and sends 40% of each score along visible outgoing links twice. Relations start with unit weight. Incoming contributions are keyed by the previous topic ID for each hop. Cycles can contribute back to the seed on the second hop. Scores describe relevance, never confidence in a claim.
 
 Graph reads check the visible topics again before returning hits, so larger categories may run into API quotas sooner. Run make live-links then make live-activation to reproduce the Zephyr example.
+
+Trusted editors can use `cortex reinforce --topic 41 --edge 2 --delta 1 --op <uuid>` or the MCP reinforce tool. The edge number is the association reply's local post number. Each eligible voter's latest visible +1 or -1 reply contributes a quarter point to that link, bounded to 0.25 through 2. Authors cannot vote on their own links. Feedback changes ranking only.

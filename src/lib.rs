@@ -7,6 +7,7 @@ pub mod context;
 pub mod corpus;
 pub mod discussion;
 pub mod feed;
+pub mod feedback;
 pub mod fold;
 pub mod graph;
 pub mod html;
