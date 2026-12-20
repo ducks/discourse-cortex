@@ -25,10 +25,11 @@ pub fn literal(s: &str) -> Result<String> {
         })
         .collect())
 }
-pub fn opener(p: &[String]) -> Option<(&str, &str, &str)> {
-    let [text, source, marker] = p else {
+pub fn opener(p: &[String]) -> Option<(String, &str, &str)> {
+    let [parts @ .., source, marker] = p else {
         return None;
     };
+    let text = parts.join("\n\n");
     let source = source.strip_prefix("Source: ")?;
     let id = op(marker.strip_prefix("Cortex v1 remember op=")?).ok()?;
     if text.trim().is_empty() || source.trim().is_empty() {

@@ -51,7 +51,7 @@ impl Forum {
                 {
                     if p.post_number == 1
                         && t.title == title
-                        && marker::opener(&p.paragraphs) == Some((text, source, op))
+                        && marker::opener(&p.paragraphs) == Some((text.to_owned(), source, op))
                     {
                         return Ok(self.receipt(p, op));
                     }
@@ -66,7 +66,7 @@ impl Forum {
         let t = self.topic(tid).map_err(|_| Error::Unknown(op.into()))?;
         let p = &t.posts[0];
         if p.user_id != self.viewer as i64
-            || marker::opener(&p.paragraphs) != Some((text, source, op))
+            || marker::opener(&p.paragraphs) != Some((text.to_owned(), source, op))
         {
             return Err(Error::Unknown(op.into()));
         }

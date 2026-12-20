@@ -8,6 +8,19 @@ struct Args {
 }
 #[derive(Subcommand)]
 enum Command {
+    Resolve {
+        topic: u64,
+    },
+    Correct {
+        #[arg(long)]
+        topic: u64,
+        #[arg(long)]
+        base: u64,
+        #[arg(long)]
+        text: String,
+        #[arg(long)]
+        op: String,
+    },
     Remember {
         #[arg(long)]
         title: String,
@@ -33,6 +46,13 @@ fn run() -> Result<Value> {
     let args = Args::parse();
     let mut f = Forum::connect(Config::env()?)?;
     match args.command {
+        Command::Resolve { topic } => f.resolve(topic),
+        Command::Correct {
+            topic,
+            base,
+            text,
+            op,
+        } => f.correct(topic, base, &text, &op),
         Command::Remember {
             title,
             text,

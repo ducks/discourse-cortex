@@ -84,5 +84,22 @@ def lost_response(cfg):
     assert requests==[201],requests
     assert call(*args,config=cfg)["op"]==args[-1]
     print("Dropped 201 after one real POST, recovered receipt")
+def corrections():
+    token=uuid.uuid4().hex[:10]
+    cfg=env(write=True)
+    tid=call(*memory("In place edit "+token,"Before review "+token),config=cfg)["topicId"]
+    before=call("resolve",tid)
+    subprocess.run(["bash","scripts/fixture.sh","edit"],check=True)
+    after=call("resolve",tid)
+    assert before["postId"]==after["postId"] and after["text"]=="After review "+token
+    long=call("resolve",site["long"],config=env(category="pages"))
+    assert long["postNumber"]==23 and long["text"]=="Last visible replacement."
+    args=["correct","--topic",tid,"--base",1,"--text","Final review "+token,"--op",str(uuid.uuid4())]
+    wrote=call(*args,config=cfg)
+    assert call(*args,config=cfg)==wrote
+    args[-1]=str(uuid.uuid4())
+    call(*args,config=cfg,error="conflict")
+    assert call("resolve",tid)["postId"]==wrote["postId"]
+    print("Edited opener, post 23, correction replay, stale base passed")
 if __name__=="__main__":
     globals()[sys.argv[1]]()
