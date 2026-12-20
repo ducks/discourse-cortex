@@ -101,5 +101,29 @@ def corrections():
     call(*args,config=cfg,error="conflict")
     assert call("resolve",tid)["postId"]==wrote["postId"]
     print("Edited opener, post 23, correction replay, stale base passed")
+def fixture(action):
+    subprocess.run(["bash","scripts/fixture.sh",action],check=True)
+def recall():
+    token=uuid.uuid4().hex[:10]
+    cfg=env(write=True)
+    tid=call(*memory("Stable location "+token,"Dublin"+token),config=cfg)["topicId"]
+    r=call("correct","--topic",tid,"--base",1,"--text","Oslo "+token+" 界"*150,"--op",uuid.uuid4(),config=cfg)
+    def read(q):
+        return call("recall",q,"--json")["hits"]
+    hit=read(token)[0]
+    assert hit["url"]==r["url"] and hit["postId"]==r["postId"] and hit["excerpt"].startswith("Oslo") and len(hit["excerpt"].encode())<=500
+    assert not read("Dublin"+token) and not read("unrelated"+token)
+    for verb in ("Delete","Move"):
+        call(*memory(verb+" fixture "+token,"obsolete"+token+" "+verb),config=cfg)
+    assert len(read("obsolete"+token))==2
+    fixture("remove")
+    assert not read("obsolete"+token)
+    try:
+        fixture("revoke")
+        assert not read(token)
+    finally:
+        fixture("restore")
+    assert read(token)[0]["postId"]==r["postId"]
+    print("Fresh citation, UTF-8, old text, unrelated, deletion, move, revoke and restore passed")
 if __name__=="__main__":
     globals()[sys.argv[1]]()

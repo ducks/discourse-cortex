@@ -5,6 +5,22 @@ path = "/tmp/cortex-fixture.json"
 group = Group.find_or_create_by!(name: "cortexreaders")
 system = Discourse.system_user
 case ENV.fetch("FIXTURE")
+when "revoke", "restore", "remove"
+  data = JSON.parse(File.read(path))
+  writer = User.find(data["writer"]["id"])
+  if ENV["FIXTURE"] == "remove"
+    topics = Topic.where(category_id: data["corpus"], user_id: writer.id).order(id: :desc)
+    topics.where("title LIKE ?", "Delete fixture %").first!.trash!(system)
+    archive = Category.find_or_initialize_by(name: "Cortex archive")
+    archive.user = system
+    archive.set_permissions(group => :full)
+    archive.save!
+    topics.where("title LIKE ?", "Move fixture %").first!.change_category_to_id(archive.id)
+  elsif ENV["FIXTURE"] == "revoke"
+    group.remove(writer)
+  elsif !group.users.exists?(writer.id)
+    group.add(writer)
+  end
 when "edit"
   data = JSON.parse(File.read(path))
   post = Topic.find(data["long"]).first_post
