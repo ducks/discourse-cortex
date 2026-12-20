@@ -5,7 +5,8 @@ backup = "Return incomplete on any unread page. Never use the excerpt as an asse
 
 [context]
 id = "003-reader"
-status = "in_progress"
+status = "complete"
+commit = "7698988e83bb6bcb2ef635b317c137a9e6441e5e"
 branch = "feature/003-reader"
 depends_on = ["002-doctor"]
 spec = "docs/protocol.md"
