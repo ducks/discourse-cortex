@@ -5,7 +5,8 @@ backup = "Keep inspect working and return outcome_unknown for ambiguous writes."
 
 [context]
 id = "004-memory"
-status = "in_progress"
+status = "complete"
+commit = "a97f6915733b1003471b9a623b6ef448f58182f3"
 branch = "feature/004-memory"
 depends_on = ["003-reader"]
 spec = "docs/protocol.md"
