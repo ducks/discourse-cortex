@@ -8,6 +8,15 @@ struct Args {
 }
 #[derive(Subcommand)]
 enum Command {
+    Recall {
+        query: String,
+        #[arg(long)]
+        json: bool,
+        #[arg(long, default_value_t = 5)]
+        limit: usize,
+        #[arg(long)]
+        explain: bool,
+    },
     Resolve {
         topic: u64,
     },
@@ -46,6 +55,12 @@ fn run() -> Result<Value> {
     let args = Args::parse();
     let mut f = Forum::connect(Config::env()?)?;
     match args.command {
+        Command::Recall {
+            query,
+            limit,
+            explain,
+            ..
+        } => f.recall(&query, limit, explain),
         Command::Resolve { topic } => f.resolve(topic),
         Command::Correct {
             topic,
