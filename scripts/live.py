@@ -169,5 +169,29 @@ def links():
         fixture("show-link")
     assert run("graph")==graph
     print("Restored",graph)
+def activation():
+    cfg=env(category="links")
+    def ask(*args):
+        return call("recall","Zephyr",*args,config=cfg)["hits"]
+    direct=ask()
+    assert len(direct)==1
+    opts=["--mode","graph","--explain"]
+    hits=ask(*opts)
+    assert len(hits)==3 and "Helsinki" in hits[2]["excerpt"]
+    for hit,expected in zip(hits,[1,.4,.16]):
+        assert abs(hit["score"]-expected)<1e-6
+    middle=hits[1]["topicId"]
+    assert str(middle) in hits[2]["components"]["activation"]["incoming"][1]
+    req={"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"recall","arguments":{"query":"Zephyr","mode":"graph","explain":True}}}
+    result=subprocess.check_output([root/"target/debug/cortex-mcp"],input=json.dumps(req)+"\n",text=True,env=cfg)
+    assert json.loads(json.loads(result)["result"]["content"][0]["text"])["hits"]==hits
+    try:
+        fixture("hide-link")
+        remaining=ask(*opts)
+        assert remaining==hits[:1]
+    finally:
+        fixture("show-link")
+    assert ask(*opts)==hits
+    print(json.dumps(hits,indent=2))
 if __name__=="__main__":
     globals()[sys.argv[1]]()

@@ -1,6 +1,6 @@
 # Discourse Cortex
 
-Rust CLI and stdio MCP server for a human-editable memory category on headless Discourse. Specs 001 through 008 cover publication, correction and cited lexical recall. The forum is the only durable store. Every tool call reads the current viewer's visible data. Graph ranking, embeddings and the network UI are later tasks.
+Rust CLI and stdio MCP server for a human-editable memory category on headless Discourse. Specs 001 through 010 cover publication, correction, directed associations and cited recall. The forum is the only durable store. Every tool call reads the current viewer's visible data. Feedback, embeddings and the network UI are later tasks.
 
 ## Run
 
@@ -43,3 +43,11 @@ Run `nix-shell --run 'make lint test'` with the ARF worktree mounted. ARF specs 
     cortex graph
 
 Use topic IDs for two visible memories in the configured category. Relations are related, cites and depends_on. An explicit association is a visible reply on the source topic. People who can read the source can read the target ID in that reply even if access later changes. The graph omits unavailable targets and their edges. Repeated links use the earliest trusted visible reply as the anchor. Cycles are allowed. Run make live-links with the disposable fixture to test against real posts.
+
+## Two-hop recall
+
+    cortex recall Zephyr --mode graph --explain
+
+MCP recall accepts the same options as JSON fields, for example `{"query":"Zephyr","mode":"graph","explain":true}`. Lexical mode stays the default. Graph mode normalizes lexical hits to a maximum of 1 and sends 40% of each score along visible outgoing links twice. Every relation currently has unit weight. Incoming contributions are keyed by the previous topic ID for each hop. Cycles can contribute back to the seed on the second hop. Scores describe relevance, never confidence in a claim.
+
+Graph reads check the visible topics again before returning hits, so larger categories may run into API quotas sooner. Run make live-links then make live-activation to reproduce the Zephyr example.
