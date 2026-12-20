@@ -6,4 +6,6 @@ pub mod discussion;
 pub mod feed;
 pub mod html;
 pub mod http;
+pub mod marker;
 pub mod session;
+pub mod write;

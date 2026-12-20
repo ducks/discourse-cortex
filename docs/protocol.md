@@ -13,7 +13,7 @@ Use Api-Version 2026-08-31, Accept application/vnd.api+json, Api-Key and Api-Use
 1. GET api/sessions/current to identify the viewer. Category lists may be lazy. Read the scoped feed to check access and use a known visible sentinel topic for the demo.
 2. GET api/topic-summaries?filter[categoryId]=7&page[size]=50 using the configured category. Follow links.next, deduplicate IDs, reject loops. Treat string resource IDs and numeric attributes separately.
 3. GET api/discussions/41?include=posts. Check categoryId again. Read included discussion-posts for this topic, then copy only the query from data.relationships.posts.links.next onto api/discussions/41/posts. Follow collection links.next thereafter. Sort by postNumber, allow gaps, reject duplicate numbers with different IDs. A relationship URL returns linkage only. Never infer completeness from postsCount.
-4. Use post id, topicId, postNumber, replyToPostNumber, userId, username, createdAt and cooked. Parse HTML with an HTML parser. Preserve paragraph boundaries and literal pre/code text. Strip quotes, scripts and embeds from the control parser. Never run HTML. Construct source links locally as t/{topic_id}/{post_number} under the configured base.
+4. Use post id, topicId, postNumber, replyToPostNumber, userId, username, createdAt and cooked. Parse HTML with an HTML parser. Preserve paragraph boundaries and literal pre/code text. Strip quotes, scripts and embeds from the control parser. Never run HTML. Construct source links locally as t/-/{topic_id}/{post_number} under the configured base.
 5. POST api/discussions with data.type discussions and data.attributes {title,categoryId,raw}. POST api/discussion-posts with type discussion-posts and {topicId,replyToPostNumber,raw}. Verify canReply before appending. Supply actual typingDurationMsecs if available. Never invent typing history. Confirm 201 by rereading. A 202 enqueued result is pending. Return sanitized 422 details. No automatic retries for writes after timeout, moderation or ambiguous responses. Return outcome_unknown with operation ID. Bound GET retries to two on transient errors honoring Retry-After within deadline.
 
 ## Representation
@@ -76,7 +76,7 @@ A human may use the forum composer. For the equivalent tool call send this body 
 For a recall query of "Parcel deployment region" in lexical mode, three distinct title hits plus one body hit yield 10. Assuming the correction is post 23 by editor 17, the expected tool payload is below.
 
 ```json
-{"status":"ok","truncated":false,"hits":[{"topicId":41,"postId":998,"postNumber":23,"authorId":17,"url":"https://forum.example/t/41/23","excerpt":"Parcel runs in Oslo.","score":10}]}
+{"status":"ok","truncated":false,"hits":[{"topicId":41,"postId":998,"postNumber":23,"authorId":17,"url":"https://forum.example/t/-/41/23","excerpt":"Parcel runs in Oslo.","score":10}]}
 ```
 
 Keep the projection independent of HTTP. Give fold an ordered slice of decoded posts and the configured editor set. Return one of Current(assertion), Conflict, Invalid or Unmanaged. Pass only Current values to the ranker. Keep graph traversal separate from rendering so the CLI, MCP and viewer can compare identical results. Run the real forum tests with isolated credentials and consume the same tests/cases.json in Rust as the planning checker.

@@ -39,5 +39,50 @@ def reader():
     assert [p["postNumber"] for p in posts]==[i for i in range(1,24) if i!=10]
     assert posts[0]["paragraphs"][:2]==["Page 1 contains test data.","Another paragraph."]
     print(len(ids),len(posts),posts[-1]["paragraphs"])
+import uuid
+def memory(title=None,text="The **literal** @cxeditor <marker> & item.",op=None):
+    return ["remember","--title",title or "Reference decision "+uuid.uuid4().hex[:10],"--text",text,"--source","Test review","--op",op or str(uuid.uuid4())]
+def remember():
+    cfg=env(write=True)
+    args=memory()
+    first=call(*args,config=cfg)
+    assert first["status"]=="published"
+    assert call(*args,config=cfg)==first
+    args[4]="Different decision"
+    call(*args,config=cfg,error="conflict")
+    call(*memory("X"),config=cfg,error="validation_failed")
+    queued=call(*memory(),config=env(role="queued",write=True))
+    assert queued["status"]=="pending" and "url" not in queued
+    print("Published, replayed, rejected changed op and short title, queued")
+    lost_response(cfg)
+def lost_response(cfg):
+    import http.client, http.server, threading
+    requests=[]
+    class Drop(http.server.BaseHTTPRequestHandler):
+        def log_message(self,*args):
+            pass
+        def do_GET(self):
+            client=http.client.HTTPConnection("127.0.0.1",4591,timeout=20)
+            client.request(self.command,self.path,self.rfile.read(int(self.headers.get("Content-Length",0))),dict(self.headers))
+            response=client.getresponse()
+            raw=response.read()
+            if self.command=="POST":
+                requests.append(response.status)
+                self.close_connection=True
+                return
+            self.send_response(response.status)
+            self.end_headers()
+            self.wfile.write(raw)
+        do_POST=do_GET
+    args=memory(text="Resilient response test "+str(uuid.uuid4()))
+    with http.server.HTTPServer(("127.0.0.1",0),Drop) as proxy:
+        threading.Thread(target=proxy.serve_forever,daemon=True).start()
+        try:
+            call(*args,config=cfg|{"CORTEX_BASE_URL":f"http://127.0.0.1:{proxy.server_port}/"},error="outcome_unknown")
+        finally:
+            proxy.shutdown()
+    assert requests==[201],requests
+    assert call(*args,config=cfg)["op"]==args[-1]
+    print("Dropped 201 after one real POST, recovered receipt")
 if __name__=="__main__":
     globals()[sys.argv[1]]()
