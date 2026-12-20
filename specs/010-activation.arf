@@ -5,7 +5,8 @@ backup = "Keep lexical default until the evaluation gate passes."
 
 [context]
 id = "010-activation"
-status = "in_progress"
+status = "complete"
+commit = "6f29f89013b87fc101a6948ad2418d9427d7851b"
 branch = "feature/010-activation"
 depends_on = ["009-links"]
 spec = "docs/protocol.md"
