@@ -68,7 +68,7 @@ fn independent_clients() {
     let key = format!("probe{n}");
     let write = json!({"name":"remember","arguments":{"title":format!("Process restart {key}"),"text":format!("Stored evidence {key}"),"source":"Cold start test","op":uuid::Uuid::from_u128(n).to_string()}});
     let a = session(true, vec![write.clone()]);
-    assert_eq!(a[1]["tools"].as_array().unwrap().len(), 3);
+    assert_eq!(a[1]["tools"].as_array().unwrap().len(), 4);
     let receipt = result(&a[2]);
     let read = json!({"name":"recall","arguments":{"query":key}});
     let b = session(

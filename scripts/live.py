@@ -127,5 +127,47 @@ def recall():
     print("Fresh citation, UTF-8, old text, unrelated, deletion, move, revoke and restore passed")
 def mcp():
     subprocess.run(["cargo","test","--locked","--test","mcp","--","--ignored"],check=True,env=dict(os.environ)|env())
+def links():
+    fixture("links")
+    site.update(json.loads((root/"evidence-private/site.json").read_text()))
+    cfg=env(category="links",write=True)
+    def run(*args,error=None):
+        return call(*args,config=cfg,error=error)
+    def add(label,text):
+        return run(*memory(f"Graph {label} {site['links']}",text+" "+str(site["links"])))["topicId"]
+    a=add("source","The Zephyr project needs a deployment review.")
+    b=add("middle","Deployment uses a dedicated cluster.")
+    c=add("target","The cluster lives in Helsinki.")
+    def link(src,dst,kind,op=None,error=None):
+        return run("associate","--topic",src,"--target",dst,"--relation",kind,"--op",op or uuid.uuid4(),error=error)
+    first=link(a,b,"depends_on")
+    assert link(a,b,"depends_on",first["op"])==first
+    assert link(a,b,"depends_on")["postId"]==first["postId"]
+    link(a,c,"related",first["op"],"conflict")
+    link(a,a,"related",error="invalid_input")
+    link(a,site["long"],"related",error="access_denied")
+    args={"topic":b,"target":c,"relation":"cites","op":str(uuid.uuid4())}
+    request={"jsonrpc":"2.0","method":"tools/call","params":{"name":"associate","arguments":args},"id":1}
+    def invoke(write):
+        output=subprocess.check_output([root/"target/debug/cortex-mcp"],env=env(category="links",write=write),input=json.dumps(request)+"\n",text=True)
+        return json.loads(output)["result"]
+    assert invoke(False)["isError"]
+    assert json.loads(invoke(True)["content"][0]["text"])["postNumber"]==2
+    link(c,a,"related")
+    assert run("resolve",a)["postNumber"]==1
+    assert len(run("inspect",a)["posts"])==2
+    graph=run("graph")
+    assert graph==run("graph")
+    assert [n["topicId"] for n in graph["nodes"]]==[a,b,c]
+    assert [(e["source"],e["target"]) for e in graph["edges"]]==[(a,b),(b,c),(c,a)]
+    assert graph["edges"][0]["postId"]==first["postId"]
+    try:
+        fixture("hide-link")
+        hidden=run("graph")
+        assert hidden["nodes"]==graph["nodes"][::2] and hidden["edges"]==graph["edges"][2:]
+    finally:
+        fixture("show-link")
+    assert run("graph")==graph
+    print("Restored",graph)
 if __name__=="__main__":
     globals()[sys.argv[1]]()

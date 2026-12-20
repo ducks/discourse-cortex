@@ -8,6 +8,17 @@ struct Args {
 }
 #[derive(Subcommand)]
 enum Command {
+    Graph,
+    Associate {
+        #[arg(long)]
+        topic: u64,
+        #[arg(long)]
+        target: u64,
+        #[arg(long, value_enum)]
+        relation: cortex::graph::Relation,
+        #[arg(long)]
+        op: String,
+    },
     Recall {
         query: String,
         #[arg(long)]
@@ -55,6 +66,13 @@ fn run() -> Result<Value> {
     let args = Args::parse();
     let mut f = Forum::connect(Config::env()?)?;
     match args.command {
+        Command::Graph => f.graph(),
+        Command::Associate {
+            topic,
+            target,
+            relation,
+            op,
+        } => f.associate(topic, target, relation, &op),
         Command::Recall {
             query,
             limit,

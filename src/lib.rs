@@ -7,6 +7,7 @@ pub mod corpus;
 pub mod discussion;
 pub mod feed;
 pub mod fold;
+pub mod graph;
 pub mod html;
 pub mod http;
 pub mod marker;

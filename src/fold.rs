@@ -44,6 +44,9 @@ pub fn fold<'a>(topic: &'a Topic, editors: &[u64]) -> Result<Option<(&'a Post, S
         {
             continue;
         }
+        if p.paragraphs[0].starts_with("Cortex v1 associate ") {
+            continue;
+        }
         let (base, body, _) = correction(p)?;
         if base != head.0.post_number {
             return Err(Error::Conflict);
