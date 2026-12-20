@@ -14,8 +14,7 @@
    busy=true;hits=[];graph={nodes:[],edges:[]};render=null;points=[];selected=0;
    message="Reading visible topics…";
    try{
-    const next=await fetchData("graph");
-    const result=search?await fetchData("recall",query):null;
+    const {graph:next,result}=search?await fetchData("search",query):{graph:await fetchData("graph")};
     graph=next;hits=result?.hits||[];
     message=result?.status==="conflict"?"Conflicting memories excluded":search&&!hits.length?"No matching memories":graph.nodes.length+" topics  /  "+graph.edges.length+" links";
     render=network(graph);start=performance.now();

@@ -22,7 +22,7 @@ pub struct Post {
     pub created_at: String,
     #[serde(skip_serializing)]
     pub cooked: String,
-    #[serde(default)]
+    #[serde(skip_deserializing)]
     pub paragraphs: Vec<String>,
 }
 #[derive(Debug, Serialize, PartialEq, Clone)]
@@ -39,7 +39,6 @@ fn add(posts: &mut BTreeMap<u64, Post>, v: &Value, topic: u64) -> Result<()> {
         return Err(Error::Incomplete);
     }
     p.id = id(v)?;
-    p.paragraphs = html::paragraphs(&p.cooked);
     if posts.get(&p.post_number).is_some_and(|old| old != &p) {
         return Err(Error::Incomplete);
     }
@@ -51,6 +50,13 @@ fn add(posts: &mut BTreeMap<u64, Post>, v: &Value, topic: u64) -> Result<()> {
 }
 impl Forum {
     pub fn topic(&mut self, topic: u64) -> Result<Topic> {
+        let mut data = self.raw_topic(topic)?;
+        for post in &mut data.posts {
+            post.paragraphs = html::paragraphs(&post.cooked);
+        }
+        Ok(data)
+    }
+    pub(crate) fn raw_topic(&mut self, topic: u64) -> Result<Topic> {
         let page = self.get(&format!("api/discussions/{topic}?include=posts"))?;
         let data = &page["data"];
         let attrs = &data["attributes"];

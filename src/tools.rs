@@ -63,13 +63,24 @@ fn decode<T: serde::de::DeserializeOwned>(args: &Value) -> Result<T> {
     }
     serde_json::from_value(args.clone()).map_err(|_| Error::Invalid)
 }
-pub struct Tools(pub Config);
+pub struct Tools(Config, std::sync::Mutex<crate::discovery::SessionIndex>);
 impl Tools {
+    pub fn new(cfg: Config) -> Self {
+        Self(cfg, Default::default())
+    }
     fn dispatch(&self, name: &str, args: &Value) -> Result<Value> {
         let connect = || Forum::connect(self.0.clone());
         match name {
             "recall" => {
                 let q: Recall = decode(args)?;
+                if self.0.discover {
+                    let mut session = self.1.lock().map_err(|_| Error::Incomplete)?;
+                    let search = Some((q.query.as_str(), q.mode, q.limit, q.explain));
+                    return match session.connect(&self.0) {
+                        Err(Error::Changed) => session.connect(&self.0)?.read(search),
+                        other => other?.read(search),
+                    };
+                }
                 connect()?.recall_mode(&q.query, q.limit, q.explain, q.mode)
             }
             "remember" if self.0.write => {
