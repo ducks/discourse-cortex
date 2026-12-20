@@ -8,12 +8,23 @@ struct Args {
 }
 #[derive(Subcommand)]
 enum Command {
-    Doctor { sentinel: u64 },
+    Inspect {
+        topic: u64,
+    },
+    List {
+        #[arg(long, default_value_t = 50)]
+        limit: usize,
+    },
+    Doctor {
+        sentinel: u64,
+    },
 }
 fn run() -> Result<Value> {
     let args = Args::parse();
     let mut f = Forum::connect(Config::env()?)?;
     match args.command {
+        Command::Inspect { topic } => Ok(serde_json::json!(f.topic(topic)?)),
+        Command::List { limit } => Ok(serde_json::json!(f.ids(limit)?)),
         Command::Doctor { sentinel } => f.doctor(sentinel),
     }
 }

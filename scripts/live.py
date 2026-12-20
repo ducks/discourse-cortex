@@ -30,5 +30,14 @@ def doctor():
         for override in [dict(CORTEX_API_USERNAME="wrong"),dict(CORTEX_API_KEY="bogus")]:
             call("doctor",site["sentinel"],config=env(url=url)|override,error="access_denied")
         print("Outsider and wrong credentials denied")
+def reader():
+    cfg=env(category="pages")
+    call("list",config=cfg,error="incomplete")
+    ids=call("list","--limit",60,config=cfg)
+    assert ids==sorted(site["ids"]) and len(ids)==51
+    posts=call("inspect",site["long"],config=cfg)["posts"]
+    assert [p["postNumber"] for p in posts]==[i for i in range(1,24) if i!=10]
+    assert posts[0]["paragraphs"][:2]==["Page 1 contains test data.","Another paragraph."]
+    print(len(ids),len(posts),posts[-1]["paragraphs"])
 if __name__=="__main__":
     globals()[sys.argv[1]]()
