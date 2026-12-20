@@ -5,6 +5,15 @@ path = "/tmp/cortex-fixture.json"
 group = Group.find_or_create_by!(name: "cortexreaders")
 system = Discourse.system_user
 case ENV.fetch("FIXTURE")
+when "demo"
+  data = JSON.parse(File.read(path))
+  category = Category.new(name: "Parcel demo #{SecureRandom.hex(4)}", user: system)
+  category.set_permissions(group => :full)
+  category.save!
+  post = PostCreator.create!(system, title: "Cortex permission sentinel", raw: "A synthetic visibility check for this new forum category.", category: category.id, skip_validations: true)
+  data["demo"] = category.id
+  data["demo_sentinel"] = post.topic_id
+  File.write(path, data.to_json)
 when "revoke", "restore", "remove"
   data = JSON.parse(File.read(path))
   writer = User.find(data["writer"]["id"])
@@ -48,7 +57,6 @@ when "setup"
   SiteSetting.rate_limit_create_topic = 0
   SiteSetting.rate_limit_create_post = 0
   SiteSetting.unique_posts_mins = 0
-  SiteSetting.allow_duplicate_topic_titles = true
   SiteSetting.approve_post_count = 1
   result = {}
   %w[writer editor outsider queued visitor].each do |role|

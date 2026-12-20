@@ -1,6 +1,35 @@
 # Proving the first eight tasks
 
-Use a disposable forum and synthetic data. Keep the same site, category and topic IDs throughout. Do not run a seed script against a working community. The following commands describe the implementation target.
+## Running the demo
+
+The test harness assumes the local dv container named headless. It uses a separate checkout at /tmp/cortex-site with the pinned headless revision, database cortex_disposable and Redis DB 12. The DB and Redis index must be disposable and distinct from the development site. Fixture commands copy scripts into the container. Never expose fixture listeners publicly. The script provisions synthetic users, a private category, and site-specific API keys stored under evidence-private/ and in the disposable container. It disables mail and Topic Voting. It raises the API quota for repeated integration scans. The forum remains responsible for all access checks.
+
+For a new disposable instance, run the following once inside the container from its Discourse checkout. Use a fresh directory, empty Redis index and a database that does not already exist.
+
+    git worktree add --detach /tmp/cortex-site 62ec20c2b9f
+    cd /tmp/cortex-site
+    pnpm install --frozen-lockfile
+    createdb cortex_disposable
+    DISCOURSE_DEV_DB=cortex_disposable DISCOURSE_HEADLESS=true DISCOURSE_REDIS_DB=12 DISCOURSE_MESSAGE_BUS_REDIS_DB=12 bin/rails db:migrate
+
+On the host in the Cortex Nix shell, run npm ci, then bash scripts/fixture.sh setup and bash scripts/fixture.sh pages once. Start bash scripts/fixture.sh serve and bash scripts/fixture.sh ember in separate terminals. Expose each port (4591, 4592, 4593) to the same loopback port on the host. On a local Docker bridge, use the container IP as DV_IP and run the following for each port in a separate terminal.
+
+    socat TCP-LISTEN:$PORT,bind=127.0.0.1,reuseaddr,fork TCP:$DV_IP:$PORT
+
+Run the sequence below with CHROMIUM set to the executable path of an installed Chromium. Provision creates a new demo category and sentinel each time. The seed title includes the category ID to avoid duplicate-title rejection. An empty working directory and new MCP child are used for every call. The evidence files belong to the test harness. No previous answer, report or key file is passed as memory to the children.
+
+    export CORTEX_DISPOSABLE_ORIGIN=http://127.0.0.1:4591
+    scripts/demo.sh provision
+    scripts/demo.sh seed
+    make demo-verify
+    scripts/demo.sh report
+
+For the earlier gates run make live-doctor live-reader live-remember live-corrections live-recall live-mcp sequentially. Avoid concurrent tests because the harness temporarily revokes writer access. If interrupted during revocation run bash scripts/fixture.sh restore. Rebuild the disposable corpus when repeated test data reaches 50 topics.
+
+Cortex accesses only versioned routes. Playwright drives the stock headless starter as the editor and visitor, including its own login and posting requests. The separate edit fixture uses the editor's authenticated post update on the Ember-enabled Rails instance sharing the same database. It exercises an in-place change to Bergen and restores Oslo. This fixture never participates in Cortex retrieval. The recorded demonstration uses MCP tool results directly, without an LLM.
+
+## Expected behavior
+Use a disposable forum and synthetic data. Keep the same site, category and topic IDs throughout. Do not run a seed script against a working community.
 
 1. Provision a headless test forum with a restricted category and a sentinel. Create a writer, a human editor and an outsider. Grant writer and editor category access. Put their numeric IDs in the trusted list. Confirm the outsider cannot see the sentinel. Use a fresh test category or a fresh UUID for each run.
 2. Run `cortex doctor`. Log viewer ID, version, origin and permitted test category. Capture a baseline `cortex recall "Parcel deployment region" --json` returning empty hits. Reject a missing sentinel separately.

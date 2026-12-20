@@ -1,0 +1,158 @@
+{
+  "origin": "http://127.0.0.1:4591/",
+  "category": 9,
+  "op": "b8772a91-5344-4a16-ba93-a403568a14e5",
+  "checks": [
+    "sentinel denied to outsider",
+    "empty category recall",
+    "published",
+    "fresh reader cites Dublin",
+    "same topic, fresh reader cites editor reply",
+    "no match for obsolete assertion",
+    "revocation leaves no context",
+    "Paris ignored after restore",
+    "exactly one topic for operation",
+    "same post edited via Ember-enabled forum",
+    "same post restored"
+  ],
+  "sessions": [
+    {
+      "tool": "remember",
+      "ms": 419,
+      "requests": [
+        "GET /api/sessions/current",
+        "GET /api/topic-summaries",
+        "GET /api/discussions/86",
+        "POST /api/discussions",
+        "GET /api/discussions/87"
+      ]
+    },
+    {
+      "tool": "recall",
+      "ms": 183,
+      "requests": [
+        "GET /api/sessions/current",
+        "GET /api/topic-summaries",
+        "GET /api/discussions/86",
+        "GET /api/discussions/87",
+        "GET /api/discussions/87",
+        "GET /api/sessions/current"
+      ]
+    },
+    {
+      "tool": "recall",
+      "ms": 180,
+      "requests": [
+        "GET /api/sessions/current",
+        "GET /api/topic-summaries",
+        "GET /api/discussions/86",
+        "GET /api/discussions/87",
+        "GET /api/discussions/87",
+        "GET /api/sessions/current"
+      ]
+    },
+    {
+      "tool": "recall",
+      "ms": 137,
+      "requests": [
+        "GET /api/sessions/current",
+        "GET /api/topic-summaries",
+        "GET /api/discussions/86",
+        "GET /api/discussions/87",
+        "GET /api/sessions/current"
+      ]
+    },
+    {
+      "tool": "recall",
+      "ms": 83,
+      "requests": [
+        "GET /api/sessions/current",
+        "GET /api/topic-summaries",
+        "GET /api/sessions/current"
+      ]
+    },
+    {
+      "tool": "recall",
+      "ms": 215,
+      "requests": [
+        "GET /api/sessions/current",
+        "GET /api/topic-summaries",
+        "GET /api/discussions/86",
+        "GET /api/discussions/87",
+        "GET /api/discussions/87",
+        "GET /api/sessions/current"
+      ]
+    },
+    {
+      "tool": "recall",
+      "ms": 183,
+      "requests": [
+        "GET /api/sessions/current",
+        "GET /api/topic-summaries",
+        "GET /api/discussions/86",
+        "GET /api/discussions/87",
+        "GET /api/discussions/87",
+        "GET /api/sessions/current"
+      ]
+    },
+    {
+      "tool": "recall",
+      "ms": 188,
+      "requests": [
+        "GET /api/sessions/current",
+        "GET /api/topic-summaries",
+        "GET /api/discussions/86",
+        "GET /api/discussions/87",
+        "GET /api/discussions/87",
+        "GET /api/sessions/current"
+      ]
+    }
+  ],
+  "doctor": {
+    "feed": 200,
+    "sentinel": 200,
+    "session": 200,
+    "version": "2026-08-31",
+    "viewer": 1
+  },
+  "receipt": {
+    "op": "b8772a91-5344-4a16-ba93-a403568a14e5",
+    "postId": 120,
+    "postNumber": 1,
+    "status": "published",
+    "topicId": 87,
+    "url": "http://127.0.0.1:4591/t/-/87/1"
+  },
+  "before": {
+    "hits": [
+      {
+        "authorId": 1,
+        "excerpt": "Parcel runs in Dublin.",
+        "postId": 120,
+        "postNumber": 1,
+        "score": 10,
+        "topicId": 87,
+        "url": "http://127.0.0.1:4591/t/-/87/1"
+      }
+    ],
+    "status": "ok",
+    "truncated": false
+  },
+  "after": {
+    "hits": [
+      {
+        "authorId": 2,
+        "excerpt": "Parcel runs in Oslo.",
+        "postId": 121,
+        "postNumber": 2,
+        "score": 10,
+        "topicId": 87,
+        "url": "http://127.0.0.1:4591/t/-/87/2"
+      }
+    ],
+    "status": "ok",
+    "truncated": false
+  },
+  "edit_fixture": "Ember-enabled forum on port 4593, same editor and post ID",
+  "browser": "Chromium, headless starter, editor and visitor"
+}

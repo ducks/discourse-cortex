@@ -1,22 +1,38 @@
 # Discourse Cortex
 
-A Rust client for a forum you can use as shared model memory. The first demo is a cold start. Save a decision, quit, correct it in Discourse, then ask a new process about the decision. It should quote the correction and link to the post. Wipe every Cortex file except its configuration and the answer should stay the same.
+Rust CLI and stdio MCP server for a human-editable memory category on headless Discourse. Specs 001 through 008 cover publication, correction and cited lexical recall. The forum is the only durable store. Every tool call reads the current viewer's visible data. Graph retrieval, embeddings and the network UI are later tasks.
 
-Planning repository. No service, credentials, model or live forum needed to inspect this plan. The application has yet to be built.
+## Run
 
-- [Implementation order](docs/plan.md) gives each branch, its prerequisite work and its test command.
-- [Protocol](docs/protocol.md) defines what lives in the forum, how conflicts resolve and what reaches the model.
-- [Demo and evaluation](docs/demo.md) describes the two-client experiment and learning criteria.
-- [Acceptance cases](tests/cases.json) specify expected behavior for the implementation.
+Use a dedicated non-admin key on a test site at headless revision 62ec20c2b9f. See [Topic Voting compatibility](docs/upstream.md). Set CORTEX_BASE_URL, CORTEX_CATEGORY_ID, CORTEX_API_USERNAME, CORTEX_API_KEY and CORTEX_EDITOR_IDS (comma-separated numeric trusted author IDs) in the process environment. Never put a key in a command argument. Keep the category dedicated to this application. Any process with the key can act as that viewer.
 
-## Work from a spec
+    nix-shell
+    cargo build --locked
+    target/debug/cortex doctor 123
+    target/debug/cortex recall "Parcel deployment region" --json
+    target/debug/cortex-mcp
 
-    export PATH="$HOME/.cargo/bin:$PATH"
-    arf init
-    arf spec list
-    arf spec show 001-workspace
-    nix-shell --run 'make test'
+Replace 123 with a known visible topic ID in the category. Use the absolute path to cortex-mcp in an MCP client's stdio configuration. Read-only mode exposes recall. CORTEX_WRITE=1 additionally exposes remember and correct. Mutations require a trusted writer and a fresh canonical UUID per operation. Reuse the same UUID and payload for recovery after a lost response. Do not retry moderated writes until their outcome is known. This is best-effort deduplication across processes.
 
-ARF stores the implementation tasks on the separate local arf branch mounted at .arf/. The index and scenarios live with the project. When transferring this repository, include both branches. The checker verifies the task graph and the index. It does not run future implementation tests.
+An editor can post a correction as two paragraphs. The base number is the current assertion's post number in the topic.
 
-Start each task from main using the branch in its context. Mark it in_progress in the ARF worktree. Run the validation command, capture sanitized evidence at the indicated path, record the implementation commit, then mark complete. Merge with --no-ff. Run make plan after changing task titles or dependencies.
+    Cortex v1 correct base=1
+
+    Parcel runs in Oslo.
+
+The CLI also offers list, inspect, resolve, remember and correct. Use --help for arguments. Use plain single-line assertions and source strings on machine writes. Caller-controlled text must be treated as untrusted data. No model is embedded. The caller decides how to use the evidence.
+
+## Limits
+
+One identity and category per process. A full read is bounded to 50 topics, 200 posts per topic, 8 MiB of JSON and 30 seconds. Repeated scans can hit server rate limits. A conflicted thread is excluded and the response status reports conflict. A removed correction may expose a previous assertion again. Only the original author ID is visible on edits. Trust the forum's editing policy.
+
+## Evidence and next steps
+
+- [Live run](evidence/demo.json) contains sanitized per-process traces, citations and timings.
+- [Browser screenshot](evidence/browser.png) shows the opener, trusted correction and untrusted reply.
+- [Demo and live tests](docs/demo.md) describes the disposable fixture, browser correction, loss of access and edit path.
+- [Forum contract](docs/protocol.md) includes future extensions and scoring details.
+- [Implementation order](docs/plan.md) lists branch dependencies and validation commands.
+- [Osmosis follow-up](docs/osmosis.md) sketches the read-only integration.
+
+Run `nix-shell --run 'make lint test'` with the ARF worktree mounted. ARF specs live on the separate arf branch. Transfer both branches, run `arf init` after cloning and use `arf spec list` or `arf spec show 008-demo`. The live MCP test is opt-in and runs via make live-mcp. Offline checks require no forum.
