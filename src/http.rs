@@ -13,6 +13,7 @@ pub struct Forum {
     deadline: Instant,
     remaining: u64,
     pub viewer: u64,
+    pub(crate) cursor: crate::events::Cursor,
 }
 impl Forum {
     pub fn connect(cfg: Config) -> Result<Self> {
@@ -28,6 +29,7 @@ impl Forum {
             deadline: Instant::now() + Duration::from_secs(30),
             remaining: 8 * 1024 * 1024,
             viewer: 0,
+            cursor: Default::default(),
         };
         f.viewer = f.identity()?;
         Ok(f)
@@ -43,7 +45,7 @@ impl Forum {
                 .checked_duration_since(Instant::now())
                 .ok_or(Error::Incomplete)?;
             let req = if let Some(doc) = body {
-                if !self.cfg.write {
+                if !self.cfg.write && path != "api/event-polls" {
                     return Err(Error::Denied);
                 }
                 self.client

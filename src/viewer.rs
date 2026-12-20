@@ -17,6 +17,7 @@ fn serve(
     req: &mut Request,
     config: &Config,
     session: &mut crate::discovery::SessionIndex,
+    watches: &mut Option<crate::events::Watches>,
     host: &str,
     token: &str,
 ) -> Result<(&'static str, Vec<u8>)> {
@@ -62,6 +63,18 @@ fn serve(
     let mut query = String::new();
     match path.as_str() {
         "/graph" => (),
+        "/changes" => {
+            let mut id = String::new();
+            req.as_reader()
+                .take(33)
+                .read_to_string(&mut id)
+                .map_err(|_| Error::Invalid)?;
+            if id.len() != 32 || !id.bytes().all(|b| b.is_ascii_hexdigit()) {
+                return Err(Error::Invalid);
+            }
+            let status = watches.as_mut().ok_or(Error::Invalid)?.check(config, &id)?;
+            return Ok(("application/json", status.to_string().into_bytes()));
+        }
         "/recall" | "/search" => {
             req.as_reader()
                 .take(4097)
@@ -74,12 +87,22 @@ fn serve(
         _ => return Err(Error::Invalid),
     }
     let result = if config.discover {
-        let index = session.connect(config)?;
+        let mut forum =
+            Forum::connect(config.clone()).inspect_err(|_| *session = Default::default())?;
+        let index = session.load(&mut forum)?;
         let search = Some((query.as_str(), Mode::Graph, 10, true));
-        match path.as_str() {
-            "/graph" => index.read(None)?,
-            "/recall" => index.read(search)?,
-            _ => serde_json::json!({"graph":index.read(None)?,"result":index.read(search)?}),
+        if path == "/recall" {
+            index.read(search)?
+        } else {
+            let mut graph = index.read(None)?;
+            if let Some(w) = watches {
+                graph["watch"] = w.start(forum);
+            }
+            if path == "/graph" {
+                graph
+            } else {
+                serde_json::json!({"graph":graph,"result":index.read(search)?})
+            }
         }
     } else {
         let mut forum = Forum::connect(config.clone())?;
@@ -103,6 +126,11 @@ pub fn run(mut config: Config) -> Result<()> {
     let token = uuid::Uuid::new_v4().to_string();
     println!("http://{host}/#{token}");
     let deadline = Instant::now() + Duration::from_secs(1800);
+    let mut watches = match std::env::var("CORTEX_EVENTS").as_deref() {
+        Ok("1") if config.discover => Some(crate::events::Watches::default()),
+        Err(std::env::VarError::NotPresent) | Ok("0") => None,
+        _ => return Err(Error::Config),
+    };
     let mut session = crate::discovery::SessionIndex::default();
     // One synchronous worker bounds per-viewer forum scans.
     while let Some(mut req) = server
@@ -112,11 +140,12 @@ pub fn run(mut config: Config) -> Result<()> {
         if Instant::now() >= deadline {
             break;
         }
-        let (code, mime, body) = match serve(&mut req, &config, &mut session, host, &token) {
-            Ok((mime, body)) => (200, mime, body),
-            Err(Error::Denied) => (403, "text/plain", b"Access denied".to_vec()),
-            Err(e) => (400, "text/plain", e.to_string().into_bytes()),
-        };
+        let (code, mime, body) =
+            match serve(&mut req, &config, &mut session, &mut watches, host, &token) {
+                Ok((mime, body)) => (200, mime, body),
+                Err(Error::Denied) => (403, "text/plain", b"Access denied".to_vec()),
+                Err(e) => (400, "text/plain", e.to_string().into_bytes()),
+            };
         let mut response = Response::from_data(body).with_status_code(code);
         for (key, value) in [
             ("Content-Type", mime),

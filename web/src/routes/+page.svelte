@@ -9,16 +9,47 @@
    if(!res.ok) throw Error(await res.text());
    return res.json();
  }
- async function load(search=false){
+ let watch="", timer, stopped=false, activeQuery="", live=$state("");
+ function schedule(delay){
+   clearTimeout(timer);
+   if(!stopped && watch && !document.hidden)timer=setTimeout(check,delay);
+ }
+ async function check(){
+   const id=watch;
+   if(!id || busy || document.hidden)return;
+   try{
+     const state=await fetchData("changes",id);
+     if(id!==watch || stopped)return;
+     if(state.changed)return load(!!activeQuery,activeQuery);
+     live=state.fallback?"Periodic refresh":"Live";
+     schedule(state.fallback?15000:3000);
+   }catch{
+     if(id===watch && !stopped)load(!!activeQuery,activeQuery);
+   }
+ }
+ async function load(search=false,text=query){
    if(busy)return;
+   const reconnect=!!watch;
+   watch="";clearTimeout(timer);
+   activeQuery=search?text:"";
    busy=true;hits=[];graph={nodes:[],edges:[]};render=null;points=[];selected=0;
    message="Reading visible topics…";
    try{
-    const {graph:next,result}=search?await fetchData("search",query):{graph:await fetchData("graph")};
+    const {graph:next,result}=search?await fetchData("search",text):{graph:await fetchData("graph")};
     graph=next;hits=result?.hits||[];
+    watch=next.watch||"";
+    live=watch?"Connecting…":"";
+    schedule(3000);
     message=result?.status==="conflict"?"Conflicting memories excluded":search&&!hits.length?"No matching memories":graph.nodes.length+" topics  /  "+graph.edges.length+" links";
     render=network(graph);start=performance.now();
-   }catch(e){message=e.message}
+   }catch(e){
+    message=e.message;
+    if(reconnect&&!stopped){
+      live="Reconnecting";
+      watch="retry";
+      if(!document.hidden)timer=setTimeout(()=>load(!!activeQuery,activeQuery),15000);
+    }
+   }
    finally{busy=false}
  }
  onMount(()=>{
@@ -31,7 +62,20 @@
     if(render)points=render(c,{x:720,y:480,scale:1,time:reduced?0:now/1000,angle,selected,hits,elapsed:hits.length?(reduced?5:(now-start)/1000):-1});
     raf=requestAnimationFrame(draw)
    }
-   load();raf=requestAnimationFrame(draw);return ()=>cancelAnimationFrame(raf)
+   function resume(){
+    if(document.hidden){clearTimeout(timer);return}
+    if(watch&&!busy)load(!!activeQuery,activeQuery);
+   }
+   window.addEventListener("focus",resume);
+   window.addEventListener("online",resume);
+   document.addEventListener("visibilitychange",resume);
+   load();raf=requestAnimationFrame(draw);
+   return ()=>{
+    stopped=true;clearTimeout(timer);cancelAnimationFrame(raf);
+    window.removeEventListener("focus",resume);
+    window.removeEventListener("online",resume);
+    document.removeEventListener("visibilitychange",resume);
+   }
  });
  function move(e){
    if(drag){angle=drag.angle+(e.clientX-drag.x)*.008;return}
@@ -42,7 +86,7 @@
  }
 </script>
 <svelte:head><title>Cortex / Discourse</title></svelte:head>
-<header><h1>Cortex <small>/ Discourse</small></h1><button disabled={busy} onclick={()=>load()}>Refresh</button></header>
+<header><h1>Cortex <small>/ Discourse</small></h1>{#if live}<small>{live}</small>{/if}<button disabled={busy} onclick={()=>load()}>Refresh</button></header>
 <main>
 <section>
 <canvas bind:this={canvas} width="1440" height="960" aria-label="Topic graph. Use the topic list below to select a node."

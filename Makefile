@@ -22,3 +22,9 @@ test-viewer:
 	cargo build --locked
 	npm --prefix web run build
 	node scripts/test-viewer.cjs
+
+.PHONY: live-refresh
+live-refresh:
+	cargo build --locked
+	npm --prefix web run build
+	node scripts/test-refresh.cjs

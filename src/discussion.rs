@@ -58,6 +58,7 @@ impl Forum {
     }
     pub(crate) fn raw_topic(&mut self, topic: u64) -> Result<Topic> {
         let page = self.get(&format!("api/discussions/{topic}?include=posts"))?;
+        self.cursor.topic(topic, &page["meta"]["messageBusLastId"]);
         let data = &page["data"];
         let attrs = &data["attributes"];
         if id(data)? != topic

@@ -348,7 +348,7 @@ impl SessionIndex {
         let mut forum = Forum::connect(config.clone()).inspect_err(|_| self.0 = None)?;
         self.load(&mut forum)
     }
-    fn load(&mut self, f: &mut Forum) -> Result<&Index> {
+    pub(crate) fn load(&mut self, f: &mut Forum) -> Result<&Index> {
         let mut index = match self.0.take() {
             Some((viewer, category, index))
                 if viewer == f.viewer && category == f.cfg.category && index.base == f.cfg.base =>
