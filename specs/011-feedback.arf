@@ -5,7 +5,8 @@ backup = "Set weights to one and retain visible feedback for inspection."
 
 [context]
 id = "011-feedback"
-status = "planned"
+status = "complete"
+commit = "7edff6f19a914e4c06b3894ec626682b74e0d704"
 branch = "feature/011-feedback"
 depends_on = ["010-activation"]
 spec = "docs/protocol.md"
