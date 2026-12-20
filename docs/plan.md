@@ -27,3 +27,4 @@ Each row is a separate branch. Run `arf spec show 001-workspace` for the first t
 | `feature/016-refresh` | Refresh views without relying on event delivery | 015 | `make live-refresh` |
 | `feature/017-learning` | Evaluate a learned ranker against fixed propagation | 013, 014 | `make eval-ranker` |
 | `feature/018-release` | Verify recovery and package a reproducible demo | 016, 017 | `make verify-release` |
+| `feature/019-discovery` | Infer a read-only network from ordinary discussions | 010 | `make live-discovery` |

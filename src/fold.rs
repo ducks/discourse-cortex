@@ -113,6 +113,7 @@ fn quarantine() {
         post_number: n,
         reply_to_post_number: None,
         user_id: author,
+        like_count: 0,
         username: None,
         created_at: String::new(),
         cooked: raw.into(),

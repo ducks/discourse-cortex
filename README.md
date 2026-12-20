@@ -2,6 +2,8 @@
 
 Rust CLI and stdio MCP server for a human-editable memory category on headless Discourse. Specs 001 through 010 cover publication, correction, directed associations and cited recall. The forum is the only durable store. Every tool call reads the current viewer's visible data. Embeddings and the network UI are later tasks.
 
+For an existing forum, [discovery mode](docs/discovery.md) builds a read-only graph directly from ordinary discussions. It requires no Cortex markers or editor list.
+
 ## Run
 
 Use a dedicated non-admin key on a test site at headless revision 62ec20c2b9f. See [Topic Voting compatibility](docs/upstream.md). Set CORTEX_BASE_URL, CORTEX_CATEGORY_ID, CORTEX_API_USERNAME, CORTEX_API_KEY and CORTEX_EDITOR_IDS (comma-separated numeric trusted author IDs) in the process environment. Never put a key in a command argument. Keep the category dedicated to this application. Any process with the key can act as that viewer.

@@ -16,6 +16,8 @@ pub struct Post {
     pub post_number: u64,
     pub reply_to_post_number: Option<u64>,
     pub user_id: i64,
+    #[serde(default)]
+    pub like_count: u64,
     pub username: Option<String>,
     pub created_at: String,
     #[serde(skip_serializing)]
