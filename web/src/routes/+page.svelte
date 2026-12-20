@@ -61,7 +61,7 @@
 {#each graph.nodes.filter(n=>n.topicId===selected) as n}
 <h2>{n.title}</h2>
 {#each graph.edges.filter(e=>e.source===selected) as e}
-<p>{e.relation.replace('_',' ')} → {graph.nodes.find(m=>m.topicId===e.target)?.title} · ×{e.weight}</p>
+<p>{e.relation.replace('_',' ')} → {graph.nodes.find(m=>m.topicId===e.target)?.title} · ×{e.weight}{#if e.reasons}<br><small>{e.reasons.join(" · ")}</small>{/if}</p>
 {/each}
 {/each}
 {#each hits as hit}

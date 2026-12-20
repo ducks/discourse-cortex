@@ -169,6 +169,28 @@ def links():
         fixture("show-link")
     assert run("graph")==graph
     print("Restored",graph)
+def discovery():
+    fixture("discovery")
+    site.update(json.loads((root/"evidence-private/site.json").read_text()))
+    a,b,c=site["native_ids"]
+    cfg=env(category="native")
+    assert not call("graph",config=cfg)["nodes"]
+    cfg.pop("CORTEX_EDITOR_IDS")
+    cfg["CORTEX_DISCOVER"]="1"
+    graph=call("graph",config=cfg)
+    assert graph["source"]=="inferred"
+    assert {(e["source"],e["target"],e["postNumber"]) for e in graph["edges"]}=={(a,b,1),(b,c,1)},graph
+    assert len(call("recall","Zephyr",config=cfg)["hits"])==1
+    hits=call("recall","Zephyr","--mode","graph","--explain",config=cfg)["hits"]
+    assert [h["topicId"] for h in hits]==[a,b,c]
+    assert "Helsinki" in hits[-1]["excerpt"] and hits[-1]["components"]["lexical"]==0
+    req={"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"recall","arguments":{"query":"Zephyr","mode":"graph","explain":True}}}
+    result=subprocess.check_output([root/"target/debug/cortex-mcp"],input=json.dumps(req)+"\n",text=True,env=cfg)
+    assert json.loads(json.loads(result)["result"]["content"][0]["text"])["hits"]==hits
+    outside=env("outsider",category="native")|dict(CORTEX_DISCOVER="1")
+    assert not call("graph",config=outside)["nodes"]
+    call("graph",config=cfg|dict(CORTEX_WRITE="1"),error="invalid_configuration")
+    print("Ordinary posts, two hops, outsider isolation and write refusal passed")
 def activation():
     cfg=env(category="links")
     def ask(*args):

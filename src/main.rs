@@ -8,6 +8,11 @@ struct Args {
 }
 #[derive(Subcommand)]
 enum Command {
+    Meta {
+        file: std::path::PathBuf,
+        #[arg(long)]
+        query: Option<String>,
+    },
     Reinforce {
         #[arg(long)]
         topic: u64,
@@ -76,8 +81,20 @@ enum Command {
 }
 fn run() -> Result<Value> {
     let args = Args::parse();
+    if let Command::Meta { file, query } = args.command {
+        let bytes = std::fs::read(file).map_err(|_| cortex::Error::Invalid)?;
+        let topics = serde_json::from_slice(&bytes).map_err(|_| cortex::Error::Invalid)?;
+        return cortex::discovery::project(
+            &url::Url::parse("https://meta.discourse.org/").unwrap(),
+            topics,
+            query
+                .as_deref()
+                .map(|q| (q, cortex::activation::Mode::Graph, 10, true)),
+        );
+    }
     let mut f = Forum::connect(Config::env()?)?;
     match args.command {
+        Command::Meta { .. } => unreachable!(),
         Command::Reinforce {
             topic,
             edge,

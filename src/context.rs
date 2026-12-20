@@ -1,7 +1,7 @@
 use crate::activation::Mode;
 use crate::{Error, Result, http::Forum};
 use serde_json::{Value, json};
-fn truncate(s: &str, n: usize) -> &str {
+pub(crate) fn truncate(s: &str, n: usize) -> &str {
     let mut len = n.min(s.len());
     while !s.is_char_boundary(len) {
         len -= 1
@@ -23,7 +23,12 @@ impl Forum {
             return Err(Error::Invalid);
         }
         for _ in 0..2 {
-            match self.read_once(query, limit, explain, mode) {
+            let result = if self.cfg.discover {
+                self.discover(Some((query, mode, limit, explain)))
+            } else {
+                self.read_once(query, limit, explain, mode)
+            };
+            match result {
                 Err(Error::Changed) => continue,
                 other => return other,
             }

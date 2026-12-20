@@ -8,6 +8,7 @@ pub struct Config {
     key: String,
     pub editors: Vec<u64>,
     pub write: bool,
+    pub discover: bool,
 }
 impl std::fmt::Debug for Config {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
@@ -48,18 +49,28 @@ impl Config {
         if !base.path().ends_with('/') {
             base.set_path(&format!("{}/", base.path()));
         }
+        let discover = match get("CORTEX_DISCOVER").as_deref() {
+            None | Some("0") => false,
+            Some("1") => true,
+            _ => return Err(Error::Config),
+        };
         Ok(Self {
+            discover,
             base,
             category: number(&required("CORTEX_CATEGORY_ID")?)?,
             username: required("CORTEX_API_USERNAME")?,
             key: required("CORTEX_API_KEY")?,
-            editors: required("CORTEX_EDITOR_IDS")?
-                .split(',')
-                .map(number)
-                .collect::<Result<_>>()?,
+            editors: if discover {
+                vec![]
+            } else {
+                required("CORTEX_EDITOR_IDS")?
+                    .split(',')
+                    .map(number)
+                    .collect::<Result<_>>()?
+            },
             write: match get("CORTEX_WRITE").as_deref() {
                 None | Some("0") => false,
-                Some("1") => true,
+                Some("1") if !discover => true,
                 _ => return Err(Error::Config),
             },
         })

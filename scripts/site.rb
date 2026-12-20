@@ -6,6 +6,21 @@ path = "/tmp/cortex-fixture.json"
 group = Group.find_or_create_by!(name: "cortexreaders")
 system = Discourse.system_user
 case ENV.fetch("FIXTURE")
+when "discovery"
+  data = JSON.parse(File.read(path))
+  category = Category.new(name: "Discovery #{SecureRandom.hex(4)}", user: system)
+  category.set_permissions(group => :full)
+  category.save!
+  writer = User.find(data["writer"]["id"])
+  create = lambda do |title, raw|
+    PostCreator.create!(writer, title: title, raw: raw, category: category.id, skip_validations: true, skip_jobs: true).topic_id
+  end
+  region = create.call("Where is the cluster?", "The cluster lives in Helsinki.")
+  deploy = create.call("Deployment checklist", "See our [cluster location](/t/-/#{region}).")
+  launch = create.call("Zephyr rollout plan", "Review the [deployment checklist](/t/-/#{deploy}).")
+  data["native"] = category.id
+  data["native_ids"] = [launch, deploy, region]
+  File.write(path, data.to_json)
 when "drop-feedback"
   data = JSON.parse(File.read(path))
   topic = Topic.find_by!(category_id: data.fetch("links"), title: "Graph source #{data.fetch("links")}")

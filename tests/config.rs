@@ -4,6 +4,7 @@ fn cfg(base: &str, write: &str, key: &str) -> cortex::Result<Config> {
         Some(
             match k {
                 "CORTEX_BASE_URL" => base,
+                "CORTEX_DISCOVER" => "0",
                 "CORTEX_WRITE" => write,
                 "CORTEX_API_KEY" => key,
                 "CORTEX_API_USERNAME" => "viewer",

@@ -117,6 +117,9 @@ impl Forum {
         Ok(())
     }
     pub fn graph(&mut self) -> Result<Value> {
+        if self.cfg.discover {
+            return self.discover(None);
+        }
         let net = self.network()?;
         self.verify_network(&net)?;
         Ok(
@@ -200,6 +203,7 @@ mod tests {
             topic_id,
             post_number: n,
             user_id,
+            like_count: 0,
             paragraphs,
             username: None,
             reply_to_post_number: None,

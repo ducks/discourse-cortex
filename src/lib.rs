@@ -5,6 +5,7 @@ pub use error::{Error, Result};
 pub mod activation;
 pub mod context;
 pub mod corpus;
+pub mod discovery;
 pub mod discussion;
 pub mod feed;
 pub mod feedback;
