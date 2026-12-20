@@ -4,3 +4,7 @@ target/
 node_modules/
 evidence-private/
 __pycache__/
+web/build/
+.svelte-kit/
+film/tmp/
+*.mp4

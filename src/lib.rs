@@ -16,4 +16,5 @@ pub mod marker;
 pub mod rank;
 pub mod session;
 pub mod tools;
+pub mod viewer;
 pub mod write;

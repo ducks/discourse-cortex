@@ -53,3 +53,17 @@ MCP recall accepts the same options as JSON fields, for example `{"query":"Zephy
 Graph reads check the visible topics again before returning hits, so larger categories may run into API quotas sooner. Run make live-links then make live-activation to reproduce the Zephyr example.
 
 Trusted editors can use `cortex reinforce --topic 41 --edge 2 --delta 1 --op <uuid>` or the MCP reinforce tool. The edge number is the association reply's local post number. Each eligible voter's latest visible +1 or -1 reply contributes a quarter point to that link, bounded to 0.25 through 2. Authors cannot vote on their own links. Feedback changes ranking only.
+
+## Interactive viewer
+
+From the repository root with the CLI environment configured, run the following inside nix-shell.
+
+    npm ci --prefix web
+    npm run build --prefix web
+    cargo run --locked --bin cortex-viewer
+
+Open the printed loopback URL within 30 minutes. The URL fragment carries a temporary access token for this viewer. Keep it private. The viewer clears the fragment after loading. Start a new process for another session. The server forces read-only mode and handles forum scans sequentially.
+
+Drag the network to rotate it. Select a topic with the pointer or the keyboard-accessible Topics list. Search to animate two hops and follow numbered source links. Refresh clears the current results and reads the forum again. As with any application displaying private data, close the page when finished. The page does not monitor changes while idle.
+
+The [short film](film/README.md) uses a fixed layout of the same network with real before and after traces. [View the poster](film/poster.jpg).

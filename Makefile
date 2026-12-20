@@ -16,3 +16,9 @@ live-%:
 .PHONY: demo-verify
 demo-verify:
 	scripts/demo.sh verify
+
+.PHONY: test-viewer
+test-viewer:
+	cargo build --locked
+	npm --prefix web run build
+	node scripts/test-viewer.cjs

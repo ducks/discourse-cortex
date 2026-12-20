@@ -58,7 +58,7 @@ for case in cases:
 plan = Path("docs/plan.md")
 body = """# Implementation order
 
-Each row is a separate branch. Run `arf spec show 001-workspace` for the first task. See the ARF status and evidence for each task. Commands after 010 are future implementation targets.
+Each row is a separate branch. Run `arf spec show 001-workspace` for the first task. See the ARF status and evidence for each task. See specs 011 and 015 for feedback and the viewer. The remaining planned commands are future implementation targets.
 
 - 001 through 008 deliver the forum-backed memory demo. Stop here to review the actual answer and its citation.
 - 009 through 012 add associations, activation, feedback and summaries. The viewer can start immediately after 010.
