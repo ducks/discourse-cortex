@@ -6,6 +6,12 @@ path = "/tmp/cortex-fixture.json"
 group = Group.find_or_create_by!(name: "cortexreaders")
 system = Discourse.system_user
 case ENV.fetch("FIXTURE")
+when "drop-feedback"
+  data = JSON.parse(File.read(path))
+  topic = Topic.find_by!(category_id: data.fetch("links"), title: "Graph source #{data.fetch("links")}")
+  vote = topic.posts.where(user_id: data["editor"]["id"]).order(post_number: :desc).first!
+  abort unless vote.raw.start_with?("Cortex v1 reinforce ")
+  vote.trash!(system)
 when "links", "hide-link", "show-link"
   data = JSON.parse(File.read(path))
   if ENV["FIXTURE"] == "links"

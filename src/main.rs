@@ -8,6 +8,16 @@ struct Args {
 }
 #[derive(Subcommand)]
 enum Command {
+    Reinforce {
+        #[arg(long)]
+        topic: u64,
+        #[arg(long)]
+        edge: u64,
+        #[arg(long, allow_hyphen_values = true)]
+        delta: i8,
+        #[arg(long)]
+        op: String,
+    },
     Graph,
     Associate {
         #[arg(long)]
@@ -68,6 +78,12 @@ fn run() -> Result<Value> {
     let args = Args::parse();
     let mut f = Forum::connect(Config::env()?)?;
     match args.command {
+        Command::Reinforce {
+            topic,
+            edge,
+            delta,
+            op,
+        } => f.reinforce(topic, edge, delta, &op),
         Command::Graph => f.graph(),
         Command::Associate {
             topic,

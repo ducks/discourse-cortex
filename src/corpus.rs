@@ -41,7 +41,7 @@ impl Forum {
                 let edges = network
                     .edges
                     .iter()
-                    .map(|e| (e.source, e.target, 1.0))
+                    .map(|e| (e.source, e.target, e.weight))
                     .collect::<Vec<_>>();
                 let output = propagate(&scores, &edges);
                 if !output.is_empty() {
