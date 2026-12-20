@@ -5,7 +5,8 @@ backup = "Fail closed on incomplete scans. Keep the lexical scorer as the perman
 
 [context]
 id = "006-recall"
-status = "in_progress"
+status = "complete"
+commit = "0a82812e6bb8b980163ad06c9fb7d4fd3c29be15"
 branch = "feature/006-recall"
 depends_on = ["005-corrections"]
 spec = "docs/protocol.md"

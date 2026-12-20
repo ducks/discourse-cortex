@@ -5,7 +5,7 @@ backup = "Disable the adapter and keep the CLI receipt format stable."
 
 [context]
 id = "007-mcp"
-status = "planned"
+status = "in_progress"
 branch = "feature/007-mcp"
 depends_on = ["006-recall"]
 spec = "docs/protocol.md"
