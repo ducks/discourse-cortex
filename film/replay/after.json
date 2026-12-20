@@ -1,0 +1,731 @@
+{
+  "query": "Where does Zephyr run?",
+  "graph": {
+    "edges": [
+      {
+        "postId": 180,
+        "postNumber": 2,
+        "relation": "depends_on",
+        "source": 103,
+        "target": 104,
+        "weight": 1.0
+      },
+      {
+        "postId": 181,
+        "postNumber": 2,
+        "relation": "depends_on",
+        "source": 104,
+        "target": 105,
+        "weight": 1.25
+      },
+      {
+        "postId": 182,
+        "postNumber": 3,
+        "relation": "depends_on",
+        "source": 104,
+        "target": 106,
+        "weight": 1.0
+      },
+      {
+        "postId": 183,
+        "postNumber": 2,
+        "relation": "depends_on",
+        "source": 107,
+        "target": 103,
+        "weight": 1.0
+      },
+      {
+        "postId": 184,
+        "postNumber": 2,
+        "relation": "depends_on",
+        "source": 108,
+        "target": 107,
+        "weight": 1.0
+      },
+      {
+        "postId": 217,
+        "postNumber": 3,
+        "relation": "depends_on",
+        "source": 108,
+        "target": 110,
+        "weight": 1.0
+      },
+      {
+        "postId": 185,
+        "postNumber": 2,
+        "relation": "depends_on",
+        "source": 109,
+        "target": 107,
+        "weight": 1.0
+      },
+      {
+        "postId": 219,
+        "postNumber": 3,
+        "relation": "depends_on",
+        "source": 109,
+        "target": 112,
+        "weight": 1.0
+      },
+      {
+        "postId": 186,
+        "postNumber": 2,
+        "relation": "depends_on",
+        "source": 110,
+        "target": 111,
+        "weight": 1.0
+      },
+      {
+        "postId": 218,
+        "postNumber": 3,
+        "relation": "depends_on",
+        "source": 110,
+        "target": 112,
+        "weight": 1.0
+      },
+      {
+        "postId": 220,
+        "postNumber": 3,
+        "relation": "depends_on",
+        "source": 111,
+        "target": 103,
+        "weight": 1.0
+      },
+      {
+        "postId": 187,
+        "postNumber": 2,
+        "relation": "depends_on",
+        "source": 111,
+        "target": 109,
+        "weight": 1.0
+      },
+      {
+        "postId": 188,
+        "postNumber": 2,
+        "relation": "depends_on",
+        "source": 112,
+        "target": 107,
+        "weight": 1.0
+      },
+      {
+        "postId": 221,
+        "postNumber": 3,
+        "relation": "depends_on",
+        "source": 113,
+        "target": 106,
+        "weight": 1.0
+      },
+      {
+        "postId": 189,
+        "postNumber": 2,
+        "relation": "depends_on",
+        "source": 113,
+        "target": 112,
+        "weight": 1.0
+      },
+      {
+        "postId": 222,
+        "postNumber": 3,
+        "relation": "depends_on",
+        "source": 114,
+        "target": 106,
+        "weight": 1.0
+      },
+      {
+        "postId": 190,
+        "postNumber": 2,
+        "relation": "depends_on",
+        "source": 114,
+        "target": 113,
+        "weight": 1.0
+      },
+      {
+        "postId": 223,
+        "postNumber": 3,
+        "relation": "depends_on",
+        "source": 115,
+        "target": 106,
+        "weight": 1.0
+      },
+      {
+        "postId": 191,
+        "postNumber": 2,
+        "relation": "depends_on",
+        "source": 115,
+        "target": 114,
+        "weight": 1.0
+      },
+      {
+        "postId": 192,
+        "postNumber": 2,
+        "relation": "depends_on",
+        "source": 116,
+        "target": 115,
+        "weight": 1.0
+      },
+      {
+        "postId": 193,
+        "postNumber": 3,
+        "relation": "depends_on",
+        "source": 116,
+        "target": 121,
+        "weight": 1.0
+      },
+      {
+        "postId": 194,
+        "postNumber": 2,
+        "relation": "depends_on",
+        "source": 117,
+        "target": 104,
+        "weight": 1.0
+      },
+      {
+        "postId": 224,
+        "postNumber": 3,
+        "relation": "depends_on",
+        "source": 117,
+        "target": 119,
+        "weight": 1.0
+      },
+      {
+        "postId": 195,
+        "postNumber": 2,
+        "relation": "depends_on",
+        "source": 118,
+        "target": 117,
+        "weight": 1.0
+      },
+      {
+        "postId": 225,
+        "postNumber": 3,
+        "relation": "depends_on",
+        "source": 118,
+        "target": 119,
+        "weight": 1.0
+      },
+      {
+        "postId": 196,
+        "postNumber": 2,
+        "relation": "depends_on",
+        "source": 119,
+        "target": 121,
+        "weight": 1.0
+      },
+      {
+        "postId": 226,
+        "postNumber": 3,
+        "relation": "depends_on",
+        "source": 120,
+        "target": 116,
+        "weight": 1.0
+      },
+      {
+        "postId": 197,
+        "postNumber": 2,
+        "relation": "depends_on",
+        "source": 120,
+        "target": 117,
+        "weight": 1.0
+      },
+      {
+        "postId": 198,
+        "postNumber": 2,
+        "relation": "depends_on",
+        "source": 121,
+        "target": 120,
+        "weight": 1.0
+      },
+      {
+        "postId": 200,
+        "postNumber": 3,
+        "relation": "depends_on",
+        "source": 122,
+        "target": 118,
+        "weight": 1.0
+      },
+      {
+        "postId": 199,
+        "postNumber": 2,
+        "relation": "depends_on",
+        "source": 122,
+        "target": 120,
+        "weight": 1.0
+      },
+      {
+        "postId": 201,
+        "postNumber": 2,
+        "relation": "depends_on",
+        "source": 123,
+        "target": 103,
+        "weight": 1.0
+      },
+      {
+        "postId": 227,
+        "postNumber": 3,
+        "relation": "depends_on",
+        "source": 123,
+        "target": 127,
+        "weight": 1.0
+      },
+      {
+        "postId": 202,
+        "postNumber": 2,
+        "relation": "depends_on",
+        "source": 124,
+        "target": 123,
+        "weight": 1.0
+      },
+      {
+        "postId": 203,
+        "postNumber": 2,
+        "relation": "depends_on",
+        "source": 125,
+        "target": 124,
+        "weight": 1.0
+      },
+      {
+        "postId": 228,
+        "postNumber": 3,
+        "relation": "depends_on",
+        "source": 125,
+        "target": 128,
+        "weight": 1.0
+      },
+      {
+        "postId": 204,
+        "postNumber": 2,
+        "relation": "depends_on",
+        "source": 126,
+        "target": 123,
+        "weight": 1.0
+      },
+      {
+        "postId": 205,
+        "postNumber": 2,
+        "relation": "depends_on",
+        "source": 127,
+        "target": 126,
+        "weight": 1.0
+      },
+      {
+        "postId": 207,
+        "postNumber": 3,
+        "relation": "depends_on",
+        "source": 128,
+        "target": 124,
+        "weight": 1.0
+      },
+      {
+        "postId": 206,
+        "postNumber": 2,
+        "relation": "depends_on",
+        "source": 128,
+        "target": 126,
+        "weight": 1.0
+      },
+      {
+        "postId": 208,
+        "postNumber": 2,
+        "relation": "depends_on",
+        "source": 129,
+        "target": 130,
+        "weight": 1.0
+      },
+      {
+        "postId": 229,
+        "postNumber": 3,
+        "relation": "depends_on",
+        "source": 129,
+        "target": 132,
+        "weight": 1.0
+      },
+      {
+        "postId": 230,
+        "postNumber": 3,
+        "relation": "depends_on",
+        "source": 130,
+        "target": 131,
+        "weight": 1.0
+      },
+      {
+        "postId": 209,
+        "postNumber": 2,
+        "relation": "depends_on",
+        "source": 130,
+        "target": 132,
+        "weight": 1.0
+      },
+      {
+        "postId": 210,
+        "postNumber": 2,
+        "relation": "depends_on",
+        "source": 131,
+        "target": 129,
+        "weight": 1.0
+      },
+      {
+        "postId": 211,
+        "postNumber": 2,
+        "relation": "depends_on",
+        "source": 132,
+        "target": 125,
+        "weight": 1.0
+      },
+      {
+        "postId": 213,
+        "postNumber": 3,
+        "relation": "depends_on",
+        "source": 133,
+        "target": 118,
+        "weight": 1.0
+      },
+      {
+        "postId": 212,
+        "postNumber": 2,
+        "relation": "depends_on",
+        "source": 133,
+        "target": 129,
+        "weight": 1.0
+      },
+      {
+        "postId": 231,
+        "postNumber": 4,
+        "relation": "depends_on",
+        "source": 133,
+        "target": 131,
+        "weight": 1.0
+      },
+      {
+        "postId": 216,
+        "postNumber": 4,
+        "relation": "depends_on",
+        "source": 134,
+        "target": 114,
+        "weight": 1.0
+      },
+      {
+        "postId": 215,
+        "postNumber": 3,
+        "relation": "depends_on",
+        "source": 134,
+        "target": 122,
+        "weight": 1.0
+      },
+      {
+        "postId": 214,
+        "postNumber": 2,
+        "relation": "depends_on",
+        "source": 134,
+        "target": 127,
+        "weight": 1.0
+      },
+      {
+        "postId": 232,
+        "postNumber": 5,
+        "relation": "depends_on",
+        "source": 134,
+        "target": 133,
+        "weight": 1.0
+      }
+    ],
+    "nodes": [
+      {
+        "title": "Zephyr",
+        "topicId": 103
+      },
+      {
+        "title": "Production pool",
+        "topicId": 104
+      },
+      {
+        "title": "Primary region",
+        "topicId": 105
+      },
+      {
+        "title": "Recovery site",
+        "topicId": 106
+      },
+      {
+        "title": "Edge routing",
+        "topicId": 107
+      },
+      {
+        "title": "DNS records",
+        "topicId": 108
+      },
+      {
+        "title": "Load balancer",
+        "topicId": 109
+      },
+      {
+        "title": "Certificates",
+        "topicId": 110
+      },
+      {
+        "title": "Ingress",
+        "topicId": 111
+      },
+      {
+        "title": "Cache policy",
+        "topicId": 112
+      },
+      {
+        "title": "Object storage",
+        "topicId": 113
+      },
+      {
+        "title": "Backups",
+        "topicId": 114
+      },
+      {
+        "title": "Read replicas",
+        "topicId": 115
+      },
+      {
+        "title": "Event stream",
+        "topicId": 116
+      },
+      {
+        "title": "Service health",
+        "topicId": 117
+      },
+      {
+        "title": "Pager rotation",
+        "topicId": 118
+      },
+      {
+        "title": "Log archive",
+        "topicId": 119
+      },
+      {
+        "title": "Metrics",
+        "topicId": 120
+      },
+      {
+        "title": "Tracing",
+        "topicId": 121
+      },
+      {
+        "title": "Error budget",
+        "topicId": 122
+      },
+      {
+        "title": "Release train",
+        "topicId": 123
+      },
+      {
+        "title": "Build agents",
+        "topicId": 124
+      },
+      {
+        "title": "Package registry",
+        "topicId": 125
+      },
+      {
+        "title": "Canary",
+        "topicId": 126
+      },
+      {
+        "title": "Rollback",
+        "topicId": 127
+      },
+      {
+        "title": "Stage",
+        "topicId": 128
+      },
+      {
+        "title": "Access review",
+        "topicId": 129
+      },
+      {
+        "title": "Key rotation",
+        "topicId": 130
+      },
+      {
+        "title": "Audit log",
+        "topicId": 131
+      },
+      {
+        "title": "Deploy keys",
+        "topicId": 132
+      },
+      {
+        "title": "Onboarding",
+        "topicId": 133
+      },
+      {
+        "title": "Maintenance",
+        "topicId": 134
+      }
+    ]
+  },
+  "hits": [
+    {
+      "authorId": 1,
+      "components": {
+        "activation": {
+          "hops": [
+            0.0,
+            0.0
+          ],
+          "incoming": [
+            {},
+            {}
+          ],
+          "seed": 1.0
+        },
+        "lexical": 3
+      },
+      "excerpt": "Our API serves requests from the production pool.",
+      "postId": 148,
+      "postNumber": 1,
+      "score": 1.0,
+      "topicId": 103,
+      "url": "http://127.0.0.1:4591/t/-/103/1"
+    },
+    {
+      "authorId": 1,
+      "components": {
+        "activation": {
+          "hops": [
+            0.4,
+            0.0
+          ],
+          "incoming": [
+            {
+              "103": 0.4
+            },
+            {}
+          ],
+          "seed": 0.0
+        },
+        "lexical": 0
+      },
+      "excerpt": "Traffic follows the primary region in the routing table.",
+      "postId": 149,
+      "postNumber": 1,
+      "score": 0.4,
+      "topicId": 104,
+      "url": "http://127.0.0.1:4591/t/-/104/1"
+    },
+    {
+      "authorId": 2,
+      "components": {
+        "activation": {
+          "hops": [
+            0.0,
+            0.0888888888888889
+          ],
+          "incoming": [
+            {},
+            {
+              "104": 0.0888888888888889
+            }
+          ],
+          "seed": 0.0
+        },
+        "lexical": 0
+      },
+      "excerpt": "Our primary cluster runs in Oslo.",
+      "postId": 234,
+      "postNumber": 3,
+      "score": 0.0888888888888889,
+      "topicId": 105,
+      "url": "http://127.0.0.1:4591/t/-/105/3"
+    },
+    {
+      "authorId": 1,
+      "components": {
+        "activation": {
+          "hops": [
+            0.0,
+            0.07111111111111112
+          ],
+          "incoming": [
+            {},
+            {
+              "104": 0.07111111111111112
+            }
+          ],
+          "seed": 0.0
+        },
+        "lexical": 0
+      },
+      "excerpt": "A warm standby takes nightly snapshots.",
+      "postId": 151,
+      "postNumber": 1,
+      "score": 0.07111111111111112,
+      "topicId": 106,
+      "url": "http://127.0.0.1:4591/t/-/106/1"
+    }
+  ],
+  "trace": [
+    "GET /api/sessions/current",
+    "GET /api/topic-summaries",
+    "GET /api/discussions/103",
+    "GET /api/discussions/104",
+    "GET /api/discussions/105",
+    "GET /api/discussions/106",
+    "GET /api/discussions/107",
+    "GET /api/discussions/108",
+    "GET /api/discussions/109",
+    "GET /api/discussions/110",
+    "GET /api/discussions/111",
+    "GET /api/discussions/112",
+    "GET /api/discussions/113",
+    "GET /api/discussions/114",
+    "GET /api/discussions/115",
+    "GET /api/discussions/116",
+    "GET /api/discussions/117",
+    "GET /api/discussions/118",
+    "GET /api/discussions/119",
+    "GET /api/discussions/120",
+    "GET /api/discussions/121",
+    "GET /api/discussions/122",
+    "GET /api/discussions/123",
+    "GET /api/discussions/124",
+    "GET /api/discussions/125",
+    "GET /api/discussions/126",
+    "GET /api/discussions/127",
+    "GET /api/discussions/128",
+    "GET /api/discussions/129",
+    "GET /api/discussions/130",
+    "GET /api/discussions/131",
+    "GET /api/discussions/132",
+    "GET /api/discussions/133",
+    "GET /api/discussions/134",
+    "GET /api/discussions/103",
+    "GET /api/discussions/104",
+    "GET /api/discussions/105",
+    "GET /api/discussions/106",
+    "GET /api/discussions/107",
+    "GET /api/discussions/108",
+    "GET /api/discussions/109",
+    "GET /api/discussions/110",
+    "GET /api/discussions/111",
+    "GET /api/discussions/112",
+    "GET /api/discussions/113",
+    "GET /api/discussions/114",
+    "GET /api/discussions/115",
+    "GET /api/discussions/116",
+    "GET /api/discussions/117",
+    "GET /api/discussions/118",
+    "GET /api/discussions/119",
+    "GET /api/discussions/120",
+    "GET /api/discussions/121",
+    "GET /api/discussions/122",
+    "GET /api/discussions/123",
+    "GET /api/discussions/124",
+    "GET /api/discussions/125",
+    "GET /api/discussions/126",
+    "GET /api/discussions/127",
+    "GET /api/discussions/128",
+    "GET /api/discussions/129",
+    "GET /api/discussions/130",
+    "GET /api/discussions/131",
+    "GET /api/discussions/132",
+    "GET /api/discussions/133",
+    "GET /api/discussions/134",
+    "GET /api/sessions/current",
+    "GET /api/sessions/current"
+  ]
+}
