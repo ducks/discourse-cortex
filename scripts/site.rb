@@ -5,11 +5,19 @@ path = "/tmp/cortex-fixture.json"
 group = Group.find_or_create_by!(name: "cortexreaders")
 system = Discourse.system_user
 case ENV.fetch("FIXTURE")
+when "edit"
+  data = JSON.parse(File.read(path))
+  post = Topic.find(data["long"]).first_post
+  user = post.user
+  raw = post.raw.sub(/Another paragraph.\n\n(?!Source: )/, "Another paragraph.\n\nSource: page test\n\n")
+  post.revise(user, {raw: raw}, {skip_validations: true}) if raw != post.raw
+  recent = Topic.where(category_id: data["corpus"]).where("title LIKE ?", "In place edit %").order(id: :desc).first!.first_post
+  recent.revise(recent.user, {raw: recent.raw.sub("Before", "After")}, {skip_validations: true})
 when "pages"
   data = JSON.parse(File.read(path))
   user = User.find(data["editor"]["id"])
   posts = (1..51).map do |n|
-    PostCreator.create!(user, title: "Pagination reference number #{n}", raw: "Page #{n} contains test data.\n\nAnother paragraph.\n\nCortex v1 remember op=#{SecureRandom.uuid}", category: data["pages"], skip_validations: true, skip_jobs: true)
+    PostCreator.create!(user, title: "Pagination reference number #{n}", raw: "Page #{n} contains test data.\n\nAnother paragraph.\n\nSource: page test\n\nCortex v1 remember op=#{SecureRandom.uuid}", category: data["pages"], skip_validations: true, skip_jobs: true)
   end
   (2..23).each do |n|
     raw = n == 23 ? "Cortex v1 correct base=1\n\nLast visible replacement." : "Ordinary pagination reply number #{n}."
