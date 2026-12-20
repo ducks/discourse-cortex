@@ -1,10 +1,23 @@
 # Only for the disposable Discourse integration instance.
 abort unless Rails.env.development? && ActiveRecord::Base.connection.current_database == "cortex_disposable" && GlobalSetting.redis_db.to_i == 12
 SiteSetting.topic_voting_enabled = false
+SiteSetting.max_topics_per_day = 200
 path = "/tmp/cortex-fixture.json"
 group = Group.find_or_create_by!(name: "cortexreaders")
 system = Discourse.system_user
 case ENV.fetch("FIXTURE")
+when "links", "hide-link", "show-link"
+  data = JSON.parse(File.read(path))
+  if ENV["FIXTURE"] == "links"
+    category = Category.new(name: "Graph test #{SecureRandom.hex(4)}", user: system)
+    category.set_permissions(group => :full)
+    category.save!
+    data["links"] = category.id
+    File.write(path,data.to_json)
+  else
+    topic = Topic.find_by!(category_id: data["links"], title: "Graph middle #{data["links"]}")
+    topic.first_post.update_columns(hidden: ENV["FIXTURE"] == "hide-link")
+  end
 when "demo"
   data = JSON.parse(File.read(path))
   category = Category.new(name: "Parcel demo #{SecureRandom.hex(4)}", user: system)

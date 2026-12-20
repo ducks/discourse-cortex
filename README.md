@@ -1,6 +1,6 @@
 # Discourse Cortex
 
-Rust CLI and stdio MCP server for a human-editable memory category on headless Discourse. Specs 001 through 008 cover publication, correction and cited lexical recall. The forum is the only durable store. Every tool call reads the current viewer's visible data. Graph retrieval, embeddings and the network UI are later tasks.
+Rust CLI and stdio MCP server for a human-editable memory category on headless Discourse. Specs 001 through 008 cover publication, correction and cited lexical recall. The forum is the only durable store. Every tool call reads the current viewer's visible data. Graph ranking, embeddings and the network UI are later tasks.
 
 ## Run
 
@@ -12,7 +12,7 @@ Use a dedicated non-admin key on a test site at headless revision 62ec20c2b9f. S
     target/debug/cortex recall "Parcel deployment region" --json
     target/debug/cortex-mcp
 
-Replace 123 with a known visible topic ID in the category. Use the absolute path to cortex-mcp in an MCP client's stdio configuration. Read-only mode exposes recall. CORTEX_WRITE=1 additionally exposes remember and correct. Mutations require a trusted writer and a fresh canonical UUID per operation. Reuse the same UUID and payload for recovery after a lost response. Do not retry moderated writes until their outcome is known. This is best-effort deduplication across processes.
+Replace 123 with a known visible topic ID in the category. Use the absolute path to cortex-mcp in an MCP client's stdio configuration. Read-only mode exposes recall. CORTEX_WRITE=1 additionally exposes remember, correct and associate. Mutations require a trusted writer and a fresh canonical UUID per operation. Reuse the same UUID and payload for recovery after a lost response. Do not retry moderated writes until their outcome is known. This is best-effort deduplication across processes.
 
 An editor can post a correction as two paragraphs. The base number is the current assertion's post number in the topic.
 
@@ -36,3 +36,10 @@ One identity and category per process. A full read is bounded to 50 topics, 200 
 - [Osmosis follow-up](docs/osmosis.md) sketches the read-only integration.
 
 Run `nix-shell --run 'make lint test'` with the ARF worktree mounted. ARF specs live on the separate arf branch. Transfer both branches, run `arf init` after cloning and use `arf spec list` or `arf spec show 008-demo`. The live MCP test is opt-in and runs via make live-mcp. Offline checks require no forum.
+
+## Associations
+
+    cortex associate --topic 41 --target 52 --relation depends_on --op 380d7da1-55a3-4518-9f46-2e0cd3db3d01
+    cortex graph
+
+Use topic IDs for two visible memories in the configured category. Relations are related, cites and depends_on. An explicit association is a visible reply on the source topic. People who can read the source can read the target ID in that reply even if access later changes. The graph omits unavailable targets and their edges. Repeated links use the earliest trusted visible reply as the anchor. Cycles are allowed. Run make live-links with the disposable fixture to test against real posts.

@@ -32,6 +32,14 @@ struct Correct {
     op: String,
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Associate {
+    topic: u64,
+    target: u64,
+    relation: crate::graph::Relation,
+    op: String,
+}
 fn tool(name: &str, description: &str, properties: Value, required: &[&str]) -> Tool {
     Tool {
         name: name.into(),
@@ -57,6 +65,10 @@ impl Tools {
             "remember" if self.0.write => {
                 let r: Remember = decode(args)?;
                 connect()?.remember(&r.title, &r.text, &r.source, &r.op)
+            }
+            "associate" if self.0.write => {
+                let a: Associate = decode(args)?;
+                connect()?.associate(a.topic, a.target, a.relation, &a.op)
             }
             "correct" if self.0.write => {
                 let c: Correct = decode(args)?;
@@ -87,6 +99,7 @@ impl Server for Tools {
             &["query"],
         )];
         if self.0.write {
+            tools.push(tool("associate","Link two visible memories with a directed relation.",json!({"topic":id,"target":id,"relation":{"enum":["related","depends_on","cites"]},"op":op}),&["topic","target","relation","op"]));
             tools.push(tool(
                 "remember",
                 "Publish one authorized fact with a source and stable operation UUID.",
