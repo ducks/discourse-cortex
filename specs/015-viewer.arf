@@ -5,7 +5,8 @@ backup = "Disable server and export a local sanitized trace for tests."
 
 [context]
 id = "015-viewer"
-status = "planned"
+status = "complete"
+commit = "d09b1754eef626c12f565fd7e9a98d516ff687de"
 branch = "feature/015-viewer"
 depends_on = ["010-activation"]
 spec = "docs/protocol.md"
