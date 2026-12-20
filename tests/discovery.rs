@@ -57,3 +57,40 @@ fn unmarked_links_extend_recall_and_accepted_reply_breaks_ties() {
     assert_eq!(result["hits"][1]["postNumber"], 2);
     assert_eq!(result["hits"][1]["components"]["lexical"], 0);
 }
+
+#[test]
+fn refresh_reuses_unchanged_topics_and_drops_stale_content() {
+    let base = Url::parse("https://example.org/").unwrap();
+    let mut index = cortex::discovery::Index::new(base.clone());
+    let a = topic(1, r#"<p>Launch <a href="/t/2">details</a></p>"#);
+    let b = topic(2, "<p>Helsinki</p>");
+    let edited = topic(2, "<p>Oslo</p>");
+    for (data, changed) in [
+        (json!([a, b]), 2),
+        (json!([b, a]), 0),
+        (json!([a, edited]), 1),
+        (json!([a]), 0),
+        (json!([]), 0),
+        (json!([b]), 1),
+    ] {
+        let topics: Vec<cortex::discovery::Discussion> = serde_json::from_value(data).unwrap();
+        assert_eq!(index.refresh(topics.clone()).unwrap(), changed);
+        for search in [
+            None,
+            Some(("Launch", Mode::Graph, 10, true)),
+            Some(("Helsinki", Mode::Lexical, 5, false)),
+            Some(("Oslo", Mode::Graph, 10, true)),
+        ] {
+            assert_eq!(
+                index.read(search).unwrap(),
+                project(&base, topics.clone(), search).unwrap()
+            );
+        }
+    }
+    assert!(
+        index
+            .refresh(serde_json::from_value(json!([b, b])).unwrap())
+            .is_err()
+    );
+    assert_eq!(index.read(None).unwrap()["nodes"], json!([]));
+}

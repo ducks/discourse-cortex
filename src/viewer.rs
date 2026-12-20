@@ -16,6 +16,7 @@ fn header<'a>(req: &'a Request, name: &'static str) -> Option<&'a str> {
 fn serve(
     req: &mut Request,
     config: &Config,
+    session: &mut crate::discovery::SessionIndex,
     host: &str,
     token: &str,
 ) -> Result<(&'static str, Vec<u8>)> {
@@ -58,18 +59,40 @@ fn serve(
     {
         return Err(Error::Denied);
     }
-    let mut forum = Forum::connect(config.clone())?;
-    let result = match path.as_str() {
-        "/graph" => forum.graph()?,
-        "/recall" => {
-            let mut query = String::new();
+    let mut query = String::new();
+    match path.as_str() {
+        "/graph" => (),
+        "/recall" | "/search" => {
             req.as_reader()
                 .take(4097)
                 .read_to_string(&mut query)
                 .map_err(|_| Error::Invalid)?;
-            forum.recall_mode(&query, 10, true, Mode::Graph)?
+            if query.len() > 4096 || query.trim().is_empty() {
+                return Err(Error::Invalid);
+            }
         }
         _ => return Err(Error::Invalid),
+    }
+    let result = if config.discover {
+        let index = session.connect(config)?;
+        let search = Some((query.as_str(), Mode::Graph, 10, true));
+        match path.as_str() {
+            "/graph" => index.read(None)?,
+            "/recall" => index.read(search)?,
+            _ => serde_json::json!({"graph":index.read(None)?,"result":index.read(search)?}),
+        }
+    } else {
+        let mut forum = Forum::connect(config.clone())?;
+        match path.as_str() {
+            "/graph" => forum.graph()?,
+            "/recall" => forum.recall_mode(&query, 10, true, Mode::Graph)?,
+            _ => {
+                let graph = forum.graph()?;
+                let result =
+                    Forum::connect(config.clone())?.recall_mode(&query, 10, true, Mode::Graph)?;
+                serde_json::json!({"graph":graph,"result":result})
+            }
+        }
     };
     Ok(("application/json", result.to_string().into_bytes()))
 }
@@ -80,6 +103,7 @@ pub fn run(mut config: Config) -> Result<()> {
     let token = uuid::Uuid::new_v4().to_string();
     println!("http://{host}/#{token}");
     let deadline = Instant::now() + Duration::from_secs(1800);
+    let mut session = crate::discovery::SessionIndex::default();
     // One synchronous worker bounds per-viewer forum scans.
     while let Some(mut req) = server
         .recv_timeout(deadline.saturating_duration_since(Instant::now()))
@@ -88,7 +112,7 @@ pub fn run(mut config: Config) -> Result<()> {
         if Instant::now() >= deadline {
             break;
         }
-        let (code, mime, body) = match serve(&mut req, &config, host, &token) {
+        let (code, mime, body) = match serve(&mut req, &config, &mut session, host, &token) {
             Ok((mime, body)) => (200, mime, body),
             Err(Error::Denied) => (403, "text/plain", b"Access denied".to_vec()),
             Err(e) => (400, "text/plain", e.to_string().into_bytes()),

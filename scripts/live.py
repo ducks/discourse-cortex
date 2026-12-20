@@ -169,6 +169,37 @@ def links():
         fixture("show-link")
     assert run("graph")==graph
     print("Restored",graph)
+def index():
+    import urllib.request
+    fixture("discovery")
+    site.update(json.loads((root/"evidence-private/site.json").read_text()))
+    cfg=env(category="native")|dict(CORTEX_DISCOVER="1")
+    server=subprocess.Popen([root/"target/debug/cortex-viewer"],env=cfg,stdout=subprocess.PIPE,text=True)
+    try:
+        origin,token=server.stdout.readline().strip().split("/#")
+        def search():
+            request=urllib.request.Request(origin+"/search",data=b"Zephyr",headers={"Origin":origin,"X-Cortex":token})
+            with urllib.request.urlopen(request,timeout=40) as r:
+                data=json.load(r)
+            assert data["graph"]==call("graph",config=cfg)
+            assert data["result"]==call("recall","Zephyr","--mode","graph","--explain","--limit",10,config=cfg)
+            return data["result"]["hits"]
+        first=search()
+        assert len(first)==3 and "Helsinki" in first[-1]["excerpt"] and search()==first
+        fixture("native-edit")
+        assert "Oslo" in search()[-1]["excerpt"]
+        fixture("native-delete")
+        assert len(search())==2
+        try:
+            fixture("revoke")
+            assert search()==[]
+        finally:
+            fixture("restore")
+        assert len(search())==2
+        print("Warm viewer matched fresh graph and recall after edit, delete, revoke and restore")
+    finally:
+        server.terminate()
+        server.wait(timeout=10)
 def discovery():
     fixture("discovery")
     site.update(json.loads((root/"evidence-private/site.json").read_text()))

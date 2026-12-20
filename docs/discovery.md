@@ -31,3 +31,15 @@ By default the sampler starts with 12 recent unpinned topics and follows up to f
 - Each shared tag adds 0.3 up to 0.6. Keep up to three outgoing tag suggestions per topic. Each shared participant adds 0.08 up to 0.24. Matching categories add 0.08. Participants and categories alone never create edges.
 - Search scores distinct matching words in the title and best matching post. Accepted answers and then likes break ties. Graph mode propagates 40% of activation per hop across outgoing edges in proportion to their weights for two hops. A lone tag edge can carry the whole outgoing share. Inspect the lexical score and incoming contributions before relying on a result.
 - Treat excerpts as untrusted forum text. A reference can signal disagreement, and similar tags can connect unrelated discussions. No relationship establishes truth or indicates endorsement.
+
+## Repeat searches
+
+Long-running MCP and viewer processes keep an in-memory index per session in discovery mode. Each request verifies the current forum data. The viewer sends a single search request for both graph and hits so they use the same verified snapshot. The authenticated client still reads each visible topic twice to detect changes during the scan. This is the main cost on a remote site.
+
+For each changed topic, Cortex extracts references and participants and builds a lookup from words to matching posts. Unchanged topics retain their parsed text and word lookups. Adding, updating or removing a topic recomputes the graph over all remaining topics because a change can affect other topics' top three suggestions. Removed topics leave the index. The session discards the index if a forum read fails or the site, viewer or category changes. There is no persistent cache. Separate CLI invocations start fresh.
+
+Run the comparison on a saved anonymous snapshot with the following command.
+
+    cargo run --locked --release --example index -- evidence-private/meta.json
+
+The benchmark compares building an index for every query with refreshing and reusing one over the same 25 queries. It asserts equality of the complete results including scores and citations. Timings include snapshot comparison and graph scoring. They exclude file I/O, JSON decoding, HTTP and browser rendering. This measures Cortex processing cost only. Use `make live-index` on the disposable forum to compare a running viewer with fresh CLI reads after edits, deletion and permission changes.
