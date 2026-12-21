@@ -1,0 +1,14 @@
+what = "Read ARF folders committed alongside code"
+why = "Squeal and Commons keep specs under .arf in normal Git history."
+how = "Prefer tracked metadata at HEAD, fall back to the legacy branch, and label co-changes separately from declared implementation commits."
+backup = "Keep reads pinned and ignore uncommitted changes."
+[context]
+id = "025-inline-arf"
+status = "complete"
+commit = "994188e8ceef21e6d5a535a6828ee84df8e66182"
+branch = "feature/025-inline-arf"
+depends_on = ["024-code"]
+spec = "docs/code.md"
+acceptance = ["Read Squeal and Commons.", "Keep line lookup distinct from proof of implementation.", "Preserve legacy branch support."]
+validation = ["cargo test --locked --test code"]
+evidence = ["evidence/025-inline-arf.md"]
