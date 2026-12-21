@@ -33,11 +33,20 @@ struct Context {
     status: Option<String>,
     branch: Option<String>,
     commit: Option<String>,
+    implementation_commit: Option<String>,
     depends_on: Vec<String>,
     spec: Option<String>,
     validation: Vec<String>,
     acceptance: Vec<String>,
-    evidence: Vec<String>,
+    evidence: Evidence,
+}
+#[derive(Default, Deserialize, Serialize)]
+#[serde(untagged)]
+enum Evidence {
+    Paths(Vec<String>),
+    Note(String),
+    #[default]
+    Missing,
 }
 #[derive(Deserialize, Serialize)]
 struct Record {
@@ -83,6 +92,38 @@ impl Repo {
             .trim()
             .to_owned())
     }
+    fn metadata(&self, head: &str) -> Result<(String, bool, Vec<String>)> {
+        let paths = |sha: &str, root: &str| -> Result<Vec<String>> {
+            let tree = self.git(&[
+                "ls-tree",
+                "-rz",
+                "--name-only",
+                sha,
+                "--",
+                &format!("{root}specs"),
+                &format!("{root}records"),
+            ])?;
+            Ok(tree
+                .split_terminator('\0')
+                .filter(|p| {
+                    let relative = p.strip_prefix(root).unwrap_or(p);
+                    (relative.starts_with("specs/") && relative.ends_with(".arf"))
+                        || (relative.starts_with("records/") && relative.ends_with(".toml"))
+                })
+                .map(str::to_owned)
+                .collect())
+        };
+        let inline = paths(head, ".arf/")?;
+        if !inline.is_empty() {
+            return Ok((head.into(), true, inline));
+        }
+        let branch = self.rev("refs/heads/arf").map_err(|_| {
+            Error::Validation("no committed .arf specs or records and no local arf branch".into())
+        })?;
+        let legacy = paths(&branch, "")?;
+        Ok((branch, false, legacy))
+    }
+
     fn blame(&self, head: &str, location: &str) -> Result<Origin> {
         let (path, num) = location.rsplit_once(':').ok_or(Error::Invalid)?;
         let line = num.parse::<u32>().map_err(|_| Error::Invalid)?;
@@ -151,6 +192,46 @@ impl Graph {
         self.edges
             .push(json!({"source":from,"relation":relation,"target":to}));
     }
+    fn evidence(
+        &mut self,
+        repo: &Repo,
+        id: &str,
+        path: &str,
+        rev: &str,
+        files: &[String],
+    ) -> Result<Value> {
+        let mut evidence = vec![];
+        if files.is_empty() {
+            return Ok(json!(evidence));
+        }
+        if files.iter().any(|s| !valid_path(s)) {
+            return Err(Error::Invalid);
+        }
+        let mut args = vec!["ls-tree", "-z", rev, "--"];
+        args.extend(files.iter().map(String::as_str));
+        let entries = repo.git(&args)?;
+        let blobs: BTreeMap<_, _> = entries
+            .split_terminator('\0')
+            .filter_map(|s| {
+                let (meta, file) = s.split_once('\t')?;
+                let (kind, blob) = meta.rsplit_once(' ')?;
+                matches!(kind, "100644 blob" | "100755 blob").then_some((file, blob))
+            })
+            .collect();
+        for file in files {
+            let Some(blob) = blobs.get(file.as_str()) else {
+                self.issues
+                    .push(format!("{path} missing evidence {file} at {rev}"));
+                continue;
+            };
+            let key = format!("evidence:{rev}:{file}");
+            let doc = json!({"kind":"evidence","path":file,"commit":rev,"blob":blob});
+            self.nodes.insert(key.clone(), doc.clone());
+            self.edge(id, "supported_by", &key);
+            evidence.push(doc);
+        }
+        Ok(json!(evidence))
+    }
     fn commit(&mut self, repo: &Repo, sha: &str) -> Result<()> {
         let id = format!("commit:{sha}");
         if self.nodes.contains_key(&id) {
@@ -199,9 +280,7 @@ pub fn run(args: Args) -> Result<Value> {
         return Err(Error::Validation("use the repository root".into()));
     }
     let head = repo.rev("HEAD")?;
-    let arf = repo
-        .rev("refs/heads/arf")
-        .map_err(|_| Error::Validation("missing local arf branch".into()))?;
+    let (arf, inline, paths) = repo.metadata(&head)?;
     let origin = args
         .why
         .as_ref()
@@ -213,29 +292,35 @@ pub fn run(args: Args) -> Result<Value> {
     }
     let mut graph = Graph::default();
     let mut hits = vec![];
-    let tree = repo.git(&[
-        "ls-tree",
-        "-rz",
-        "--name-only",
-        &arf,
-        "--",
-        "specs",
-        "records",
-    ])?;
-    for path in tree.split_terminator('\0') {
-        let spec = path.starts_with("specs/") && path.ends_with(".arf");
-        if !(spec || path.starts_with("records/") && path.ends_with(".toml")) {
-            continue;
-        }
+    let mut cochanged = BTreeSet::new();
+    if let Some(o) = origin.as_ref().filter(|_| inline) {
+        let files = repo.git(&[
+            "diff-tree",
+            "--root",
+            "--no-commit-id",
+            "--name-only",
+            "-r",
+            "-z",
+            &o.commit,
+            "--",
+            ".arf/specs",
+        ])?;
+        cochanged.extend(files.split_terminator('\0').map(str::to_owned));
+    }
+    for path in &paths {
+        let relative = path.strip_prefix(".arf/").unwrap_or(path);
+        let spec = relative.starts_with("specs/");
         let raw = repo.git(&["cat-file", "blob", &format!("{arf}:{path}")])?;
         let record: Record = toml::from_str(&raw)
             .map_err(|_| Error::Validation(format!("invalid ARF metadata in {path}")))?;
         let ctx = &record.context;
         let kind = if spec { "spec" } else { "record" };
         let name = if spec {
-            ctx.id
-                .as_deref()
-                .unwrap_or_else(|| path.trim_start_matches("specs/").trim_end_matches(".arf"))
+            ctx.id.as_deref().unwrap_or_else(|| {
+                relative
+                    .trim_start_matches("specs/")
+                    .trim_end_matches(".arf")
+            })
         } else {
             path
         };
@@ -252,8 +337,15 @@ pub fn run(args: Args) -> Result<Value> {
         let reference = ctx
             .commit
             .as_deref()
+            .or(ctx.implementation_commit.as_deref())
             .or(record.commit.as_deref())
-            .or_else(|| if spec { None } else { path.split('/').nth(1) });
+            .or_else(|| {
+                if spec {
+                    None
+                } else {
+                    relative.split('/').nth(1)
+                }
+            });
         let mut implementation = None;
         if let Some(reference) = reference {
             let resolved = if (7..=64).contains(&reference.len())
@@ -276,26 +368,6 @@ pub fn run(args: Args) -> Result<Value> {
                     if spec { "implemented_by" } else { "documents" },
                     &commit,
                 );
-                let mut evidence = vec![];
-                for file in &ctx.evidence {
-                    if !valid_path(file) {
-                        return Err(Error::Invalid);
-                    }
-                    let entry = repo.git(&["ls-tree", "-z", &sha, "--", file])?;
-                    if !entry.starts_with("100644 blob ") && !entry.starts_with("100755 blob ") {
-                        graph
-                            .issues
-                            .push(format!("{path} missing evidence {file} at {sha}"));
-                        continue;
-                    }
-                    let blob = entry.split_whitespace().nth(2).ok_or(Error::Incomplete)?;
-                    let key = format!("evidence:{sha}:{file}");
-                    let doc = json!({"kind":"evidence","path":file,"commit":sha,"blob":blob});
-                    graph.nodes.insert(key.clone(), doc.clone());
-                    graph.edge(&id, "supported_by", &key);
-                    evidence.push(doc);
-                }
-                node["evidence"] = json!(evidence);
                 node["implementation"] = json!(sha);
                 implementation = Some(sha);
             } else {
@@ -303,22 +375,46 @@ pub fn run(args: Args) -> Result<Value> {
                     "{path} unresolved or unreachable commit {reference}"
                 ))
             }
+        } else if inline && spec {
+            let revision =
+                repo.git(&["log", "-1", "--format=%H", "--no-merges", &head, "--", path])?;
+            let revision = revision.trim();
+            if !revision.is_empty() {
+                graph.commit(&repo, revision)?;
+                graph.edge(&id, "last_edited_in", &format!("commit:{revision}"));
+                node["lastEditedIn"] = json!(revision);
+            }
         } else if ctx.status.as_deref() == Some("complete") {
-            graph.issues.push(format!("{path} missing commit"))
+            graph.issues.push(format!("{path} missing commit"));
+        }
+        if let (Evidence::Paths(files), Some(rev)) = (
+            &ctx.evidence,
+            implementation
+                .as_deref()
+                .or(inline.then_some(head.as_str())),
+        ) {
+            node["evidence"] = graph.evidence(&repo, &id, path, rev, files)?;
         }
         graph.nodes.insert(id.clone(), node.clone());
         let score = if let Some(blame) = &origin {
-            if implementation.as_ref() != Some(&blame.commit) {
-                continue;
-            }
-            let Some(level) = scope(&record, blame) else {
+            let level = if implementation.as_ref() == Some(&blame.commit) {
+                let Some(level) = scope(&record, blame) else {
+                    continue;
+                };
+                level
+            } else if reference.is_none() && cochanged.contains(path) {
+                graph.commit(&repo, &blame.commit)?;
+                node["change"] = graph.nodes[&format!("commit:{}", blame.commit)].clone();
+                "changed_together"
+            } else {
                 continue;
             };
             node["scope"] = json!(level);
             match level {
                 "line" => 3,
                 "file" => 2,
-                _ => 1,
+                "commit" => 1,
+                _ => 0,
             }
         } else if let Some(wanted) = &args.spec {
             if !spec || name != wanted {
@@ -358,7 +454,7 @@ pub fn run(args: Args) -> Result<Value> {
             false
         }
     });
-    let mut out = json!({"head":head,"arf":arf,"issues":graph.issues});
+    let mut out = json!({"head":head,"arf":arf,"layout":if inline{"inline"}else{"branch"},"issues":graph.issues});
     if origin.is_some() || query.is_some() || args.spec.is_some() {
         hits.sort_by_key(|h| std::cmp::Reverse(h.0));
         out["matches"] = json!(hits.into_iter().map(|(_, node)| node).collect::<Vec<_>>());

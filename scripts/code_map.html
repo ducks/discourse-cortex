@@ -37,12 +37,16 @@ function add(parent,tag,text){
 }
 let current;
 $('stats').textContent=entries.length+' ARF entries  /  '+edges.length+' relationships  /  HEAD '+head.slice(0,8);
-for(const issue of issues)add($('warnings'),'p',issue);
+if(issues.length){
+ const panel=add($('warnings'),'details','');
+ add(panel,'summary',issues.length+' unresolved references');
+ for(const issue of issues)add(panel,'p',issue);
+}
 function list(){
  const q=$('filter').value.toLowerCase().trim();
  $('list').replaceChildren();
  for(const id of entries){
-  const n=nodes[id], c=nodes['commit:'+n.implementation];
+  const n=nodes[id], c=nodes['commit:'+(n.implementation||n.lastEditedIn)];
   if(JSON.stringify([id,n,c]).toLowerCase().includes(q))link($('list'),id);
  }
  if(!$('list').childElementCount)add($('list'),'p','No matches');
@@ -54,7 +58,7 @@ function show(){
  list();
  const v=$('view');v.replaceChildren();
  if(!current){add(v,'p','No ARF entries in this revision');return}
- const n=nodes[current],m=n.metadata,ctx=m.context,c=nodes['commit:'+n.implementation];
+ const n=nodes[current],m=n.metadata,ctx=m.context,c=nodes['commit:'+(n.implementation||n.lastEditedIn)];
  add(v,'small',label(current)+'  /  '+(ctx.status||n.kind));
  add(v,'h1',m.what);
  const why=add(v,'article','');add(why,'small','WHY');add(why,'p',m.why);
@@ -67,13 +71,14 @@ function show(){
   for(const e of items)link(col,e[other]);
  }
  if(c){
-  add(v,'h2','Implementation');add(v,'code',c.sha.slice(0,12)+'  '+c.subject);
+  add(v,'h2',n.implementation?'Implementation':'Last spec edit');add(v,'code',c.sha.slice(0,12)+'  '+c.subject);
   const files=add(v,'details','');add(files,'summary',c.changed.length+' changed paths');
   for(const path of c.changed)add(files,'code',path);
   if(c.changedTests.length){add(v,'h2','Changed tests');for(const path of c.changedTests)add(v,'code',path)}
  }
  if(ctx.validation.length){add(v,'h2','Recorded validation');for(const command of ctx.validation)add(v,'code',command)}
- if(n.evidence?.length){add(v,'h2','Evidence at implementation');for(const ev of n.evidence)add(v,'code',ev.path+'  /  blob '+ev.blob.slice(0,10))}
+ if(n.evidence?.length){add(v,'h2',n.implementation?'Evidence at implementation':'Evidence at HEAD');for(const ev of n.evidence)add(v,'code',ev.path+'  /  blob '+ev.blob.slice(0,10))}
+ if(typeof ctx.evidence==='string'){add(v,'h2','Recorded evidence note');add(v,'p',ctx.evidence)}
  if(ctx.acceptance.length){add(v,'h2','Acceptance criteria');const ul=add(v,'ul','');for(const a of ctx.acceptance)add(ul,'li',a)}
  if(m.backup){add(v,'h2','Fallback');add(v,'p',m.backup)}
  add(v,'small','ARF '+arf.slice(0,8)+'  /  '+n.source);
