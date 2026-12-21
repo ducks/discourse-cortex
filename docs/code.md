@@ -105,3 +105,46 @@ A result of `abstained` means the model returned no finding. For an
 test quotation against the input. It returns the first exact matching location.
 This does not verify prose, runtime behavior or the proposed fix. No proposed
 test runs automatically. A clean selection returns `clean` without a model call.
+
+## Save a review decision in Discourse
+
+Save a report while the file has tracked changes. A model call is optional.
+Use one operation UUID per decision and retain it for retries.
+
+    mkdir -p evidence-private
+    bin=target/debug/cortex
+    "$bin" review --diff > evidence-private/review.json
+    op=$(python3 -c 'import uuid; print(uuid.uuid4())')
+    decision=(review-decision --report evidence-private/review.json
+      --path scripts/test-refresh.cjs --verdict rejected
+      --finding "Recovery requires another successful poll"
+      --reason "The error handler reloads the active search directly."
+      --op "$op")
+    "$bin" "${decision[@]}"
+
+The command prints a local draft. Use a trusted saved report and check the
+project, path, base commit, verdict and text before publishing. The report
+supplies only those first three fields. It is an ordinary editable file.
+Neither the diff nor model output is copied automatically. Use `accepted`
+or `rejected` and describe one finding in your own words.
+
+Configure the [memory category and editor credentials](../README.md#run).
+Publishing creates a topic visible to that category's readers. A repeated
+operation with identical content reuses the visible published receipt.
+Reusing it with changed content returns a conflict. Check queued submissions
+before retrying.
+
+    CORTEX_WRITE=1 "$bin" "${decision[@]}" --publish
+    "$bin" review --diff --memory
+
+The optional `decisions` array includes the original verdict and base commit,
+the current trusted text and the URL of the post supplying it. Corrections
+update the rationale. Record a new decision to change the verdict. Retrieval
+matches the canonical repository directory name and exact changed path
+across revisions. Use distinct directory names for unrelated projects in a
+shared category. Renamed paths do not match automatically. The category scan
+uses the existing 50-topic limit. Private notes stay outside the review
+prompt, including when combined with `--send`. They do not affect ranking.
+
+For integration tests, use the disposable fixture only. After setup and
+startup, run `CORTEX_DISPOSABLE_ORIGIN=http://127.0.0.1:4591 make live-review_memory`.

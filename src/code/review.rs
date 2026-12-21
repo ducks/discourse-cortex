@@ -9,6 +9,9 @@ pub struct Args {
     /// Compare tracked worktree contents (including staged changes) to HEAD
     #[arg(long, required = true)]
     diff: bool,
+    /// Include prior decisions from Discourse in the local report only
+    #[arg(long)]
+    memory: bool,
     /// Additional trusted ARF repository, repeatable
     #[arg(long)]
     repo: Vec<PathBuf>,
@@ -193,7 +196,7 @@ pub fn run(args: Args) -> Result<Value> {
     }
     let names = repo.git(&diff)?;
     if names.is_empty() {
-        return Ok(json!({"head":head,"files":[],"status":"clean"}));
+        return Ok(json!({"project":project,"head":head,"files":[],"status":"clean"}));
     }
     if names.split_terminator('\0').count() > 32 {
         return Err(limits());
@@ -304,8 +307,11 @@ pub fn run(args: Args) -> Result<Value> {
         }
     }
     let evidence = tests(&graph, &keys, &roots)?;
-    let mut report = json!({"head":head,"files":files,"related":related,"issues":graph["issues"],
+    let mut report = json!({"project":project,"head":head,"files":files,"related":related,"issues":graph["issues"],
         "tests":evidence.iter().map(|f|json!({"project":f["project"],"commit":f["commit"],"path":f["path"]})).collect::<Vec<_>>()});
+    if args.memory {
+        report["decisions"] = super::memory::lookup(&project, &files)?;
+    }
     let mut context = Value::Null;
     if let Some(path) = args.context {
         let text = read_source(&repo, &head, &path, 24000)?.ok_or_else(|| {

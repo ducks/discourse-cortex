@@ -11,6 +11,8 @@ enum Command {
     Code(cortex::code::Args),
     /// Trace tracked changes to ARF decisions and related tests
     Review(cortex::code::review::Args),
+    /// Draft or publish a human review decision from a saved report
+    ReviewDecision(cortex::code::memory::Args),
     Meta {
         file: std::path::PathBuf,
         #[arg(long)]
@@ -86,6 +88,9 @@ enum Command {
 }
 fn run() -> Result<Value> {
     let args = Args::parse();
+    if let Command::ReviewDecision(args) = args.command {
+        return cortex::code::memory::run(args);
+    }
     if let Command::Review(args) = args.command {
         return cortex::code::review::run(args);
     }
@@ -113,7 +118,10 @@ fn run() -> Result<Value> {
     }
     let mut f = Forum::connect(Config::env()?)?;
     match args.command {
-        Command::Review(_) | Command::Code(_) | Command::Meta { .. } => unreachable!(),
+        Command::ReviewDecision(_)
+        | Command::Review(_)
+        | Command::Code(_)
+        | Command::Meta { .. } => unreachable!(),
         Command::Reinforce {
             topic,
             edge,

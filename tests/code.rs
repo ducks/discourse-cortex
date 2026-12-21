@@ -418,3 +418,53 @@ fn review_uses_only_pinned_peer_tests() {
             .contains("uncommitted peer edit")
     );
 }
+
+#[test]
+fn review_decision_is_an_explicit_local_draft() {
+    let repo = Repo::new();
+    repo.save("after.rs", "sensitive patch\n");
+    let report = repo.review(&["--preview"]);
+    assert!(
+        report["prompt"]
+            .as_str()
+            .unwrap()
+            .contains("sensitive patch")
+    );
+    repo.save("report.json", &report.to_string());
+    let draft = |path: &str| {
+        Command::new(env!("CARGO_BIN_EXE_cortex"))
+            .current_dir(&repo.0)
+            .env_clear()
+            .args([
+                "review-decision",
+                "--report",
+                "report.json",
+                "--path",
+                path,
+                "--verdict",
+                "rejected",
+                "--finding",
+                "Poll required",
+                "--reason",
+                "Search refreshes directly",
+                "--op",
+                "b3e4bb24-a35a-45ee-8ac0-3ed986a91f3d",
+            ])
+            .output()
+            .unwrap()
+    };
+    let result = draft("after.rs");
+    assert!(result.status.success());
+    let value: Value = serde_json::from_slice(&result.stdout).unwrap();
+    assert_eq!(value["status"], "draft");
+    assert!(!value.to_string().contains("sensitive patch"));
+    assert!(
+        value["text"]
+            .as_str()
+            .unwrap()
+            .contains("Search refreshes directly")
+    );
+    assert!(!draft("unrelated.rs").status.success());
+    repo.save("report.json",&serde_json::json!({"head":report["head"],"project":"../other","files":[{"path":"after.rs"}]}).to_string());
+    assert!(!draft("after.rs").status.success());
+}

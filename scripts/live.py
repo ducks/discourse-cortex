@@ -267,5 +267,60 @@ def feedback():
     split(.75)
     fixture("drop-feedback")
     split(1.25)
+def review_memory():
+    import tempfile
+    assert os.environ["CORTEX_DISPOSABLE_ORIGIN"] == base.rstrip("/")
+    fixture("review")
+    site.update(json.loads((root/"evidence-private/site.json").read_text()))
+    cfg=env(category="review",write=True)
+    reader=env(category="review") | {"PATH":os.environ["PATH"]}
+    with tempfile.TemporaryDirectory() as folder:
+        project=Path(folder)/"sample"
+        project.mkdir()
+        os.chdir(project)
+        def git(*args):
+            subprocess.run(["git", "-c", "user.name=Cortex Fixture",
+                            "-c", "user.email=fixture@example.invalid", *args],
+                           check=True, capture_output=True)
+        git("init","-b","main")
+        Path(".arf/specs").mkdir(parents=True)
+        Path(".arf/specs/test.arf").write_text("what='Test'\nwhy='Review'\n")
+        for name in ["one.rs","two.rs"]:
+            Path(name).write_text("before")
+        git("add","-A")
+        git("commit","-m","fixture")
+        for name in ["one.rs","two.rs"]:
+            Path(name).write_text("sensitive patch")
+        query=["review","--diff","--preview","--path"]
+        report=call(*query,"one.rs",config={"PATH":os.environ["PATH"]})
+        Path("report.json").write_text(json.dumps(report))
+        for verdict in ["rejected","accepted"]:
+            args=["review-decision","--report","report.json","--path","one.rs",
+                  "--verdict",verdict,"--op",str(uuid.uuid4()),"--finding","Verify reconnect",
+                  "--reason","Private rationale "+verdict]
+            draft=call(*args,config=reader)
+            assert draft["status"]=="draft" and "sensitive patch" not in json.dumps(draft)
+            call(*args,"--publish",config=reader,error="access_denied")
+            receipt=call(*args,"--publish",config=cfg)
+            assert receipt["status"]=="published"
+            assert call(*args,"--publish",config=cfg)==receipt
+            call(*args[:-1],"different reason","--publish",config=cfg,error="conflict")
+        current=call(*query,"one.rs","--memory",config=reader)
+        assert [v["source"]["verdict"] for v in current["decisions"]]==["rejected","accepted"]
+        assert current["decisions"][-1]["url"]==receipt["url"]
+        assert "Private rationale" not in current["prompt"]
+        assert not call(*query,"two.rs","--memory",config=reader)["decisions"]
+        assert not call(*query,"one.rs","--memory",config=reader|{"CORTEX_EDITOR_IDS":str(site["editor"]["id"])})["decisions"]
+        corrected=call("correct","--topic",receipt["topicId"],"--base",1,
+                       "--text","Updated review rationale","--op",str(uuid.uuid4()),config=cfg)
+        change=call(*query,"one.rs","--memory",config=reader)["decisions"][-1]
+        assert change["url"]==corrected["url"] and change["text"]=="Updated review rationale"
+        os.chdir(root)
+        other=project.rename(Path(folder)/"other")
+        os.chdir(other)
+        assert not call(*query,"one.rs","--memory",config=reader)["decisions"]
+        os.chdir(root)
+        print("Verified review drafts, replay, conflicts, corrections, citations, project, path and editor isolation")
+
 if __name__=="__main__":
     globals()[sys.argv[1]]()
