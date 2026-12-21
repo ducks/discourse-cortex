@@ -1,0 +1,14 @@
+what = "Demonstrate one committed line leading to a cross-project test"
+why = "A viewer should be able to inspect the input and independently verify the suggested precedent."
+how = "Capture a fresh local MCP call and inspect a cited Git tree. Render the recorded path as a short film."
+backup = "Keep private captures local and stop rendering when expected evidence changes."
+[context]
+id = "027-code-demo"
+status = "complete"
+commit = "9c20d5277cbe82fdf995cfae4ca77f31c768ce49"
+branch = "feature/027-code-demo"
+depends_on = ["026-workspace"]
+spec = "film/code-demo.md"
+acceptance = ["Show the complete lookup argument and configured scope.", "Distinguish retrieved metadata from follow-up Git inspection.", "Verify the exported video."]
+validation = ["make code-demo"]
+evidence = ["evidence/027-code-demo.md"]
