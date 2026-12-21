@@ -191,3 +191,71 @@ fn code_server_uses_only_startup_repo() {
     assert_eq!(data(2)["total"], 1);
     assert_eq!(data(3)["matches"][0]["metadata"]["why"], "Retain history");
 }
+
+#[test]
+fn tracked_folder_wins_and_cochanges_are_not_implementation_claims() {
+    let repo = Repo::new();
+    repo.save("new.rs", "feature\n");
+    repo.save(
+        ".arf/specs/feature.arf",
+        r#"what="New feature"
+why="Run independently"
+[context]
+status="complete"
+evidence=["proof.md"]
+"#,
+    );
+    repo.commit();
+    let first = repo.git(&["rev-parse", "HEAD"]);
+    repo.save(
+        ".arf/specs/feature.arf",
+        r#"what="New feature"
+why="Clarify previous change"
+[context]
+status="complete"
+evidence=["proof.md"]
+"#,
+    );
+    repo.save(
+        ".arf/specs/declared.arf",
+        &format!(
+            r#"what="Declared feature"
+why="Account for tests"
+[context]
+implementation_commit="{}"
+evidence="The test run passed"
+"#,
+            &first[..8]
+        ),
+    );
+    repo.save(
+        &format!(".arf/records/{}/record.toml", &first[..8]),
+        "what='Record'\nwhy='History'",
+    );
+    repo.commit();
+    repo.save(".arf/specs/feature.arf", "invalid local edit");
+    let graph = repo.run(&[]);
+    assert_eq!(graph["layout"], "inline");
+    assert_eq!(graph["arf"], graph["head"]);
+    assert!(graph["nodes"].get("spec:work").is_none());
+    assert_eq!(
+        graph["nodes"]["spec:feature"]["lastEditedIn"],
+        graph["head"]
+    );
+    assert_eq!(
+        graph["nodes"]["spec:feature"]["evidence"][0]["commit"],
+        graph["head"]
+    );
+    assert_eq!(graph["nodes"]["spec:declared"]["implementation"], first);
+    assert_eq!(
+        graph["nodes"]["spec:declared"]["metadata"]["context"]["evidence"],
+        "The test run passed"
+    );
+    assert_eq!(graph["issues"], serde_json::json!([]));
+    let result = repo.run(&["--why", "new.rs:1"]);
+    let hits = result["matches"].as_array().unwrap();
+    assert_eq!(hits.len(), 3);
+    assert_eq!(hits[2]["scope"], "changed_together");
+    assert!(hits[2].get("implementation").is_none());
+    assert_eq!(hits[2]["change"]["sha"], first);
+}
