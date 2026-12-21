@@ -54,6 +54,8 @@ The visible tab checks for changes three seconds after the previous request comp
 
 The Rust viewer remembers the initial session channel positions and first topic positions for each verified snapshot. Each check verifies the viewer and sends up to 32 channels per read-only POST to `/api/event-polls`. The current 50-topic limit requires at most two poll requests per check. A retained event, cursor reset or lost subscription triggers a fresh read. The viewer never indexes message payloads. It uses the new positions only after the replacement snapshot is verified. Site-wide events can trigger extra scans even if the selected category is unchanged.
 
+The Refresh button repeats the last submitted search and preserves unsubmitted edits in the input. Before the first search, it reloads the graph.
+
 A visible tab also reconciles after about a minute without events. If event polling fails, the viewer requests a fresh snapshot and backs off event checks for one minute. Missing event metadata uses periodic refresh. A failed refresh clears displayed results. Search always rechecks the forum. Access changes may take until the next successful check or reconciliation to appear.
 
 For the live Chromium test, use the disposable fixture, installed viewer dependencies and Playwright. Point `CHROMIUM` at the browser binary and set `CORTEX_DISPOSABLE_ORIGIN=http://127.0.0.1:4591` before running `make live-refresh`.

@@ -3,6 +3,8 @@ const {spawn,execFileSync}=require("node:child_process");
 const {once}=require("node:events");
 const {chromium}=require("playwright");
 const probe=process.argv[2]==="--probe";
+const {readPlan,runPlan}=require("./viewer-plan.cjs");
+const plan=process.argv[2]==="--plan"?readPlan(process.argv[3]):null;
 const base="http://127.0.0.1:4591";
 assert.equal(process.env.CORTEX_DISPOSABLE_ORIGIN,base);
 const fixture=action=>execFileSync("bash",["scripts/fixture.sh",action],{stdio:"inherit"});
@@ -10,7 +12,7 @@ fixture("discovery");
 const site=require("../evidence-private/site.json");
 const env={CORTEX_API_USERNAME:site.writer.username,CORTEX_API_KEY:site.writer.key,
  CORTEX_CATEGORY_ID:String(site.native),CORTEX_BASE_URL:base+"/",CORTEX_DISCOVER:"1",CORTEX_EVENTS:"1",CORTEX_TRACE:"1"};
-const server=spawn(require("node:path").resolve("target/debug/cortex-viewer"),[],{env,cwd:probe?process.argv[3]:process.cwd()});
+const server=spawn(require("node:path").resolve("target/debug/cortex-viewer"),[],{env,cwd:probe?process.argv[3]:plan?process.argv[4]:process.cwd()});
 let trace="";
 server.stderr.on("data",buf=>trace+=buf);
 const fresh=(...args)=>JSON.parse(execFileSync("target/debug/cortex",args,{env,stdio:["ignore","pipe","pipe"]}));
@@ -39,6 +41,7 @@ const fresh=(...args)=>JSON.parse(execFileSync("target/debug/cortex",args,{env,s
  assert(trace.includes("POST /api/event-polls"));
  assert(changes.length>=1 && !changes.at(-1).changed);
  console.log("Idle event subscription verified");
+ if(plan){await runPlan(page,plan,compare);return}
  fixture("native-edit");
  await page.locator("article").filter({hasText:"Oslo"}).waitFor();
  assert(changes.some(c=>c.changed&&!c.fallback));

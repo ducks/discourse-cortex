@@ -223,3 +223,41 @@ the binaries and run `python3 scripts/regression.py` without `--record`.
 This is a fixed scenario with a hand-authored test. It measures whether
 the test detects an injected regression. It does not discover a production
 bug, execute generated code, or train on a real team's decisions.
+
+## Generate a viewer test from a review
+
+`make compare-refresh` reruns the saved Particle-1 proposal in
+`tests/refresh-plan.json` without calling OpenRouter. It needs the same
+disposable site, CHROMIUM, installed dependencies and Nix shell as the
+recovery replay above. It compares the viewer page at 5580864 with the
+current page using the same temporary checkout, viewer binary and plan.
+Only the Svelte page changes between builds. The runner requires a
+graph-only request with zero results on the old page and a passing test
+on the new page. A timeout or server error does not count as a difference.
+
+For a **new, uncommitted** change to the same page, create a scoped report
+and inspect what the generation step would send.
+
+    mkdir -p evidence-private
+    export CORTEX_DISPOSABLE_ORIGIN=http://127.0.0.1:4591
+    page=web/src/routes/+page.svelte
+    report=evidence-private/viewer-review.json
+    plan=evidence-private/viewer-proposal.json
+    target/debug/cortex review --diff --repo ../commons --path "$page" --context "$page" --preview > "$report"
+    python3 scripts/generate_probe.py "$report"
+
+With permission to send the preview data to OpenRouter, run these commands
+from a trusted checkout with Claux on PATH and credentials configured.
+
+    python3 scripts/generate_probe.py "$report" --send > "$plan"
+    python3 scripts/compare_probe.py "$plan"
+
+The proposal contains one exact added line, a sequence of browser actions
+and checks. It starts with a submitted search, can edit or clear the draft
+and fires one or more refresh, focus or online events. The runner supplies
+the actual input text, event handlers and assertions. Model output cannot
+supply JavaScript, shell commands, URLs or fixture operations. The driver
+always checks that pending edits survive. A proposal may abstain or fail
+to distinguish the two builds. This comparison covers lost search results
+only. It never publishes a vote for a peer merely because its test was
+included in the prompt.

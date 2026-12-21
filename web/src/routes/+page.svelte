@@ -10,6 +10,7 @@
    return res.json();
  }
  let watch="", timer, stopped=false, activeQuery="", live=$state("");
+ function refresh(){return load(!!activeQuery,activeQuery)}
  function schedule(delay){
    clearTimeout(timer);
    if(!stopped && watch && !document.hidden)timer=setTimeout(check,delay);
@@ -64,7 +65,7 @@
    }
    function resume(){
     if(document.hidden){clearTimeout(timer);return}
-    if(watch&&!busy)load(!!activeQuery,activeQuery);
+    if(watch&&!busy)refresh();
    }
    window.addEventListener("focus",resume);
    window.addEventListener("online",resume);
@@ -86,7 +87,7 @@
  }
 </script>
 <svelte:head><title>Cortex / Discourse</title></svelte:head>
-<header><h1>Cortex <small>/ Discourse</small></h1>{#if live}<small>{live}</small>{/if}<button disabled={busy} onclick={()=>load()}>Refresh</button></header>
+<header><h1>Cortex <small>/ Discourse</small></h1>{#if live}<small>{live}</small>{/if}<button disabled={busy} onclick={refresh}>Refresh</button></header>
 <main>
 <section>
 <canvas bind:this={canvas} width="1440" height="960" aria-label="Topic graph. Use the topic list below to select a node."
