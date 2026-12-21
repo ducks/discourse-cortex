@@ -8,9 +8,18 @@ import sys
 root = Path(__file__).resolve().parents[1]
 labels = json.loads((root/"tests/meta-queries.json").read_text())
 snapshot = Path(sys.argv[1]).read_bytes()
-if hashlib.sha256(snapshot).hexdigest() != labels["sha256"]:
+digest = hashlib.sha256(snapshot).hexdigest()
+expanded = sys.argv[2:] == ["--expanded"]
+if not expanded and digest != labels["sha256"]:
     raise SystemExit("Snapshot differs from labeled capture. Supply the original or relabel a new pilot.")
 topics = json.loads(snapshot)
+if expanded:
+    baseline = (root/"evidence-private/meta.json").read_bytes()
+    if hashlib.sha256(baseline).hexdigest() != labels["sha256"]:
+        raise SystemExit("Original capture changed")
+    pilot = json.loads(baseline)
+    if len(topics)<=len(pilot) or topics[:len(pilot)]!=pilot:
+        raise SystemExit("Expected the original topics followed by new ones")
 ids = {t["id"] for t in topics if t["posts"][0]["number"] == 1}
 cases = labels["cases"]
 if any(t is not None and t not in ids for _, _, t in cases):
@@ -50,8 +59,9 @@ for kind in ["direct","paraphrase","related","all"]:
     summary[kind] = dict(count=len(group), **{m:metrics(group,m) for m in modes})
 absent = [r for r in rows if not r["expected"]]
 summary["absent"] = dict(count=len(absent), **{m:sum(bool(r["hits"][m]) for r in absent) for m in modes})
-report = dict(sha256=labels["sha256"], summary=summary, cases=rows)
-(root/"evidence-private/meta-report.json").write_text(json.dumps(report,indent=2)+"\n")
+report = dict(sha256=digest, topics=len(topics), summary=summary, cases=rows)
+filename = "meta-expanded-report.json" if expanded else "meta-report.json"
+(root/"evidence-private"/filename).write_text(json.dumps(report,indent=2)+"\n")
 for group, values in summary.items():
     print(group, values)
 for r in rows:
