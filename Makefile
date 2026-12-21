@@ -38,3 +38,9 @@ eval-meta:
 eval-expanded:
 	cargo build --locked --example eval_meta
 	python3 scripts/eval_meta.py evidence-private/meta-expanded.json --expanded
+
+.PHONY: investigate
+investigate:
+	cargo build --locked
+	target/debug/cortex meta evidence-private/meta-expanded.json --investigate > evidence-private/investigations.json
+	python3 scripts/digest.py evidence-private/investigations.json > evidence-private/digest.html
