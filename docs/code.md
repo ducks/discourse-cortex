@@ -144,7 +144,48 @@ matches the canonical repository directory name and exact changed path
 across revisions. Use distinct directory names for unrelated projects in a
 shared category. Renamed paths do not match automatically. The category scan
 uses the existing 50-topic limit. Private notes stay outside the review
-prompt, including when combined with `--send`. They do not affect ranking.
+prompt, including when combined with `--send`. Decisions without a connection do not affect ranking.
 
 For integration tests, use the disposable fixture only. After setup and
 startup, run `CORTEX_DISPOSABLE_ORIGIN=http://127.0.0.1:4591 make live-review_memory`.
+
+### Rank precedents with review decisions
+
+Use a report that includes peers. Inspect the pairs before deciding whether
+one precedent helped with a particular finding.
+
+    "$bin" review --diff --repo ../commons --memory > evidence-private/review.json
+    jq '.related[] | {from, key, baseScore, feedback, score}' evidence-private/review.json
+
+To give feedback on a pair, include both keys in the decision draft. Use
+the exact values from the same related entry. The local key must match
+the selected path. For example, if the report contains this pair, draft
+a vote with the following command.
+
+    "$bin" review-decision --report evidence-private/review.json \
+      --path scripts/test-refresh.cjs --verdict accepted \
+      --from discourse-cortex/spec:016-refresh --related commons/spec:004-delivery \
+      --finding 'Exercise a missed notification after a committed edit' \
+      --reason 'The Commons recovery test suggested dropping a response.' \
+      --op "$(python3 -c 'import uuid; print(uuid.uuid4())')"
+
+To publish, rerun with the UUID shown in the draft and `--publish` with
+writes enabled. Leave both keys off for a note without a vote. Existing
+file-only decisions remain neutral.
+
+With `--memory`, Cortex considers visible decisions for the same project,
+changed path and directed pair. When multiple changed paths match the
+same pair, each trusted opener still contributes only the highest matching
+topic ID. A corrected rationale keeps the original vote. Each acceptance
+adds 0.25 to a multiplier starting at 1. Each rejection subtracts 0.25.
+The multiplier stays between 0.25 and 2. Multiply `baseScore` by this
+weight to obtain `score`. The accepted and rejected arrays contain topic
+IDs that link to the report's decisions. Equal scores keep the original
+order. Omitting `--memory` skips the forum and uses the base scores.
+
+This reorders the existing lexical shortlist. It cannot introduce new
+peers. Local implementation tests get the first slots, then peer tests
+follow ranked order until the file or byte budget runs out. The selected
+files and order can therefore change in a model request. Inspect
+`--memory --preview` before using `--memory --send`. The prompt excludes
+reviewer identities, decisions, votes, and rationales.

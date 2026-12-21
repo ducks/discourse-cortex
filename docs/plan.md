@@ -39,3 +39,4 @@ Each row is a separate branch. Run `arf spec show 001-workspace` for the first t
 | `feature/028-review` | Compare two pinned regression tests with an opt-in model review | 027 | `python3 film/test_review.py` |
 | `feature/029-diff-review` | Trace tracked changes to decisions and review the patch against historical tests | 028 | `make lint test` |
 | `feature/030-review-memory` | Save human review verdicts in Discourse and recall them by project and path | 029 | `make lint test` |
+| `feature/031-review-ranking` | Rank cross-project review suggestions with trusted verdicts | 030 | `make lint test` |

@@ -282,16 +282,29 @@ def review_memory():
             subprocess.run(["git", "-c", "user.name=Cortex Fixture",
                             "-c", "user.email=fixture@example.invalid", *args],
                            check=True, capture_output=True)
-        git("init","-b","main")
-        Path(".arf/specs").mkdir(parents=True)
-        Path(".arf/specs/test.arf").write_text("what='Test'\nwhy='Review'\n")
-        for name in ["one.rs","two.rs"]:
-            Path(name).write_text("before")
-        git("add","-A")
-        git("commit","-m","fixture")
+        peers={"alpha":"durable event delivery cursor", "beta":"recover missed edits offline"}
+        for name,terms in [*peers.items(),("sample"," ".join(peers.values()))]:
+            directory=Path(folder)/name
+            directory.mkdir(exist_ok=True)
+            os.chdir(directory)
+            git("init","-b","main")
+            if name=="sample":
+                for path in ["one.rs","two.rs"]:
+                    Path(path).write_text("before")
+            else:
+                Path("tests").mkdir()
+                Path("tests/recovery.rs").write_text("test "+name)
+            git("add","-A")
+            git("commit","-m","fixture")
+            head=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+            Path(".arf/specs").mkdir(parents=True)
+            Path(".arf/specs/test.arf").write_text(
+                f"what='{terms}'\nwhy='Review'\n[context]\ncommit='{head}'\n")
+            git("add","-A")
+            git("commit","-m","spec")
         for name in ["one.rs","two.rs"]:
             Path(name).write_text("sensitive patch")
-        query=["review","--diff","--preview","--path"]
+        query=["review","--diff","--preview","--repo","../alpha","--repo","../beta","--path"]
         report=call(*query,"one.rs",config={"PATH":os.environ["PATH"]})
         Path("report.json").write_text(json.dumps(report))
         for verdict in ["rejected","accepted"]:
@@ -315,6 +328,33 @@ def review_memory():
                        "--text","Updated review rationale","--op",str(uuid.uuid4()),config=cfg)
         change=call(*query,"one.rs","--memory",config=reader)["decisions"][-1]
         assert change["url"]==corrected["url"] and change["text"]=="Updated review rationale"
+        def ranked(path="one.rs",config=reader):
+            return call(*query,path,"--memory",config=config)
+        assert current["related"]==report["related"]
+        assert [f["project"] for f in report["tests"]]==["alpha","beta"]
+        pair=report["related"][1]
+        def vote(verdict):
+            args=["review-decision","--report","report.json","--path","one.rs",
+                  "--verdict",verdict,"--op",str(uuid.uuid4()),"--finding","Verify reconnect",
+                  "--reason","Private ranking decision","--from",pair["from"],"--related",pair["key"]]
+            call(*args[:-1],"other/spec:test",config=reader,error="validation_failed")
+            return call(*args,"--publish",config=cfg)["topicId"]
+        accepted=vote("accepted")
+        boosted=ranked()
+        top=boosted["related"][0]
+        assert top["key"]==pair["key"] and top["feedback"]=={"accepted":[accepted],"rejected":[],"weight":1.25}
+        assert top["score"]==top["baseScore"]*1.25
+        assert [f["project"] for f in boosted["tests"]]==["beta","alpha"]
+        assert boosted["prompt"].index("test beta") < boosted["prompt"].index("test alpha")
+        assert "Private ranking decision" not in boosted["prompt"]
+        assert ranked("two.rs")["related"]==report["related"]
+        assert ranked(config=reader|{"CORTEX_EDITOR_IDS":str(site["editor"]["id"])})["related"]==report["related"]
+        rejected=vote("rejected")
+        lowered=ranked()
+        assert lowered["related"][1]["feedback"]=={"accepted":[],"rejected":[rejected],"weight":0.75}
+        assert lowered["tests"]==report["tests"]
+        assert call(*query,"one.rs",config={"PATH":os.environ["PATH"]})["related"]==report["related"]
+        print("Verified scoped ranking, replacement and ordered peer tests")
         os.chdir(root)
         other=project.rename(Path(folder)/"other")
         os.chdir(other)
