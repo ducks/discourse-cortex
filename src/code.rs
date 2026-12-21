@@ -1,3 +1,4 @@
+mod workspace;
 // Read both histories at fixed commits. Metadata is data, including validation commands.
 use crate::{Error, Result, rank};
 use serde::{Deserialize, Serialize};
@@ -11,7 +12,10 @@ use std::{
 #[derive(clap::Parser)]
 pub struct Args {
     #[arg(long, default_value = ".")]
-    repo: PathBuf,
+    repo: Vec<PathBuf>,
+    /// Find related specifications in other repositories by project/spec-id
+    #[arg(long, group = "lookup")]
+    related: Option<String>,
     /// Repository-relative path and committed line number
     #[arg(long, group = "lookup")]
     why: Option<String>,
@@ -275,7 +279,18 @@ impl Graph {
 }
 
 pub fn run(args: Args) -> Result<Value> {
-    let repo = Repo(args.repo);
+    if args.repo.len() > 1 {
+        return workspace::run(args);
+    }
+    if args.related.is_some() {
+        return Err(Error::Validation(
+            "related requires multiple repositories".into(),
+        ));
+    }
+    single(args, false)
+}
+fn single(args: Args, include_graph: bool) -> Result<Value> {
+    let repo = Repo(args.repo[0].clone());
     if !repo.git(&["rev-parse", "--show-prefix"])?.trim().is_empty() {
         return Err(Error::Validation("use the repository root".into()));
     }
@@ -442,6 +457,9 @@ pub fn run(args: Args) -> Result<Value> {
         if let Some(sha) = implementation {
             node["change"] = graph.nodes[&format!("commit:{sha}")].clone();
         }
+        if include_graph {
+            node["key"] = json!(id);
+        }
         hits.push((score, node));
     }
     graph.edges.retain(|e| {
@@ -462,7 +480,8 @@ pub fn run(args: Args) -> Result<Value> {
             out["origin"] = json!(o);
             out["location"] = json!(args.why)
         }
-    } else {
+    }
+    if include_graph || out.get("matches").is_none() {
         out["nodes"] = json!(graph.nodes);
         out["edges"] = json!(graph.edges);
     }

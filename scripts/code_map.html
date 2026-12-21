@@ -21,10 +21,22 @@ aside{display:grid;grid-template-columns:1fr 1fr;gap:12px}code{display:block;col
 <main><nav><label for="filter">Find a spec, file or commit</label><input type="search" id="filter" placeholder="Try investigate.rs"><div id="list"></div></nav>
 <section><div id="warnings"></div><div id="view"></div></section></main>
 <script>
-const {head,arf,nodes,edges,issues}=/*GRAPH*/;
+const {head,arf,nodes,edges,issues,projects}=/*GRAPH*/;
 const $=id=>document.getElementById(id);
 const entries=Object.keys(nodes).filter(k=>nodes[k].metadata).reverse();
-const label=id=>id.replace(/^(record:records\/|spec:)/,'');
+const label=id=>id.replace(/(^|\/)(record:records\/|spec:)/,'$1');
+const commitFor=n=>nodes[(n.project?n.project+'/':'')+'commit:'+(n.implementation||n.lastEditedIn)];
+const suggestions=edges.filter(e=>e.relation==='suggested');
+const neighbors=id=>suggestions.filter(e=>e.source===id||e.target===id);
+const other=(e,id)=>e.source===id?e.target:e.source;
+const toggle=document.createElement('button');
+let linkedOnly=false;
+if(projects){
+ document.querySelector('strong').textContent='Cortex  /  Project connections';
+ toggle.textContent='Show linked entries only';
+ toggle.onclick=()=>{linkedOnly=!linkedOnly;toggle.textContent=linkedOnly?'Show all entries':'Show linked entries only';list()};
+ $('list').before(toggle);
+}
 const link=(parent,id)=>{
  const b=add(parent,'button','');
  add(b,'small',label(id));
@@ -36,7 +48,8 @@ function add(parent,tag,text){
  const e=document.createElement(tag);e.textContent=text;parent.append(e);return e;
 }
 let current;
-$('stats').textContent=entries.length+' ARF entries  /  '+edges.length+' relationships  /  HEAD '+head.slice(0,8);
+$('stats').textContent=entries.length+' ARF entries  /  '+edges.length+' relationships  /  HEAD '+(head||'').slice(0,8);
+if(projects)$('stats').textContent=Object.keys(projects).length+' projects  /  '+entries.length+' ARF entries  /  '+suggestions.length+' suggested links';
 if(issues.length){
  const panel=add($('warnings'),'details','');
  add(panel,'summary',issues.length+' unresolved references');
@@ -46,7 +59,8 @@ function list(){
  const q=$('filter').value.toLowerCase().trim();
  $('list').replaceChildren();
  for(const id of entries){
-  const n=nodes[id], c=nodes['commit:'+(n.implementation||n.lastEditedIn)];
+  const n=nodes[id], c=commitFor(n);
+  if(linkedOnly&&!neighbors(id).length)continue;
   if(JSON.stringify([id,n,c]).toLowerCase().includes(q))link($('list'),id);
  }
  if(!$('list').childElementCount)add($('list'),'p','No matches');
@@ -54,15 +68,33 @@ function list(){
 function show(){
  let id=location.hash.slice(1);
  try{id=decodeURIComponent(id)}catch{id=''}
- current=entries.includes(id)?id:entries[0];
+ current=entries.includes(id)?id:(suggestions[0]?.source||entries[0]);
  list();
  const v=$('view');v.replaceChildren();
  if(!current){add(v,'p','No ARF entries in this revision');return}
- const n=nodes[current],m=n.metadata,ctx=m.context,c=nodes['commit:'+(n.implementation||n.lastEditedIn)];
+ const n=nodes[current],m=n.metadata,ctx=m.context,c=commitFor(n);
  add(v,'small',label(current)+'  /  '+(ctx.status||n.kind));
  add(v,'h1',m.what);
  const why=add(v,'article','');add(why,'small','WHY');add(why,'p',m.why);
  if(m.how)add(v,'p',m.how);
+ const matches=neighbors(current);
+ if(matches.length){
+  add(v,'h2','Possible connections in other projects');
+  for(const edge of matches){
+   const key=other(edge,current),peer=nodes[key];
+   const panel=add(v,'article','');
+   link(panel,key);
+   add(panel,'p',peer.metadata.why);
+   add(panel,'small','Shared terms · '+edge.terms.join(' · '));
+   const detail=add(panel,'details','');add(detail,'summary','Compare evidence');
+   for(const doc of [n,peer]){
+    const rev=commitFor(doc);
+    add(detail,'code',doc.project+' / '+doc.source);
+    if(rev)add(detail,'code',(doc.implementation?'Implementation ':'Spec edit ')+rev.sha.slice(0,12)+' · '+rev.subject);
+    if(rev?.changedTests.length)add(detail,'code','Tests · '+rev.changedTests.join(', '));
+   }
+  }
+ }
  const links=add(v,'aside','');
  for(const [name,key,other] of [['Depends on','source','target'],['Used by','target','source']]){
   const items=edges.filter(e=>e.relation==='depends_on'&&e[key]===current);
@@ -81,7 +113,7 @@ function show(){
  if(typeof ctx.evidence==='string'){add(v,'h2','Recorded evidence note');add(v,'p',ctx.evidence)}
  if(ctx.acceptance.length){add(v,'h2','Acceptance criteria');const ul=add(v,'ul','');for(const a of ctx.acceptance)add(ul,'li',a)}
  if(m.backup){add(v,'h2','Fallback');add(v,'p',m.backup)}
- add(v,'small','ARF '+arf.slice(0,8)+'  /  '+n.source);
+ add(v,'small','ARF '+(projects?projects[n.project].arf:arf).slice(0,8)+'  /  '+n.source);
  window.scrollTo(0,0);
 }
 $('filter').oninput=list;

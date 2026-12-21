@@ -259,3 +259,65 @@ evidence="The test run passed"
     assert!(hits[2].get("implementation").is_none());
     assert_eq!(hits[2]["change"]["sha"], first);
 }
+
+#[test]
+fn workspace_separates_identical_ids_and_restricts_lookups() {
+    let a = Repo::new();
+    let b = Repo::new();
+    let names = [&a, &b].map(|r| r.0.file_name().unwrap().to_str().unwrap());
+    for r in [&a, &b] {
+        r.save("catchup.rs", "checkpoint");
+        r.save(
+            ".arf/specs/delivery.arf",
+            "what='Durable event delivery'\nwhy='Catch up missed events after disconnects'\n",
+        );
+        r.commit();
+    }
+    let run = |args: &[&str]| {
+        let mut opts = vec![
+            "--repo",
+            a.0.to_str().unwrap(),
+            "--repo",
+            b.0.to_str().unwrap(),
+        ];
+        opts.extend(args);
+        a.run(&opts)
+    };
+    let g = run(&[]);
+    for name in names {
+        assert_eq!(g["nodes"][format!("{name}/spec:delivery")]["project"], name);
+    }
+    for e in g["edges"].as_array().unwrap() {
+        for field in ["source", "target"] {
+            assert!(g["nodes"].get(e[field].as_str().unwrap()).is_some());
+        }
+    }
+    let why = run(&["--why", &format!("{}/catchup.rs:1", names[0])]);
+    assert_eq!(why["matches"][0]["related"][0]["project"], names[1]);
+    assert_eq!(why["matches"][0]["scope"], "changed_together");
+    let related = run(&["--related", &format!("{}/delivery", names[0])]);
+    assert_eq!(related["matches"][0]["project"], names[1]);
+    assert_eq!(related["matches"][0]["suggestion"]["relation"], "suggested");
+    assert_eq!(
+        run(&["--query", "durable"])["matches"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+    assert_eq!(
+        run(&["--spec", &format!("{}/delivery", names[0])])["project"],
+        names[0]
+    );
+    for (other, selection) in [(&b, "not-listed/delivery"), (&a, "duplicate/delivery")] {
+        let r = Command::new(env!("CARGO_BIN_EXE_cortex"))
+            .args(["code", "--repo"])
+            .arg(&a.0)
+            .arg("--repo")
+            .arg(&other.0)
+            .args(["--spec", selection])
+            .output()
+            .unwrap();
+        assert!(!r.status.success());
+    }
+}
