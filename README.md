@@ -1,5 +1,7 @@
 # Discourse Cortex
 
+[Run the cross-project demo](film/code-demo.md) to trace a single Rust line to a test in another repository.
+
 Rust CLI and stdio MCP server for a human-editable memory category on headless Discourse. Specs 001 through 010 cover publication, correction, directed associations and cited recall. The forum is the only durable store. Every tool call reads the current viewer's visible data.
 
 For an existing forum, [discovery mode](docs/discovery.md) builds a read-only graph directly from ordinary discussions. It requires no Cortex markers or editor list.
