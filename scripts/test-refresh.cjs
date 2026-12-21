@@ -2,6 +2,7 @@ const assert=require("node:assert/strict");
 const {spawn,execFileSync}=require("node:child_process");
 const {once}=require("node:events");
 const {chromium}=require("playwright");
+const probe=process.argv[2]==="--probe";
 const base="http://127.0.0.1:4591";
 assert.equal(process.env.CORTEX_DISPOSABLE_ORIGIN,base);
 const fixture=action=>execFileSync("bash",["scripts/fixture.sh",action],{stdio:"inherit"});
@@ -9,7 +10,7 @@ fixture("discovery");
 const site=require("../evidence-private/site.json");
 const env={CORTEX_API_USERNAME:site.writer.username,CORTEX_API_KEY:site.writer.key,
  CORTEX_CATEGORY_ID:String(site.native),CORTEX_BASE_URL:base+"/",CORTEX_DISCOVER:"1",CORTEX_EVENTS:"1",CORTEX_TRACE:"1"};
-const server=spawn("target/debug/cortex-viewer",[],{env});
+const server=spawn(require("node:path").resolve("target/debug/cortex-viewer"),[],{env,cwd:probe?process.argv[3]:process.cwd()});
 let trace="";
 server.stderr.on("data",buf=>trace+=buf);
 const fresh=(...args)=>JSON.parse(execFileSync("target/debug/cortex",args,{env,stdio:["ignore","pipe","pipe"]}));
@@ -45,6 +46,8 @@ const fresh=(...args)=>JSON.parse(execFileSync("target/debug/cortex",args,{env,s
  console.log("Edit arrived through a Discourse event");
  // Block the next poll until the edit commits, then discard its real response.
  const before=changes.length;
+ let dropped=false;
+ const recovery=page.waitForRequest(r=>dropped && r.method()==="POST" && /\/(graph|search)$/.test(r.url()),{timeout:180000});
  const failed=page.waitForEvent("requestfailed",{predicate:r=>r.url().endsWith("/changes"),timeout:180000});
  await page.route("**/changes",async route=>{
    fixture("native-move");
@@ -52,14 +55,28 @@ const fresh=(...args)=>JSON.parse(execFileSync("target/debug/cortex",args,{env,s
    assert(response.ok());
    const state=await response.json();
    assert(state.changed&&!state.fallback);
+   dropped=true;
    await route.abort("connectionreset");
  },{times:1});
- await failed;
+ const [,request]=await Promise.all([failed,recovery]);
+ if(probe && request.url().endsWith("/graph")){
+   console.log("CORTEX_PROBE dropped-change graph-only");
+   process.exitCode=42;
+   return;
+ }
+ assert(request.url().endsWith("/search"));
+ assert.equal(request.postData(),"Zephyr");
  await page.locator("article").filter({hasText:"Bergen"}).waitFor();
  assert.equal(await page.inputValue("#q"),"Zephyr");
  assert.equal(changes.length,before);
  await compare();
  console.log("Dropped edit response recovered with active search and graph intact");
+ if(probe){
+   await page.getByText("Live",{exact:true}).waitFor();
+   assert(changes.length>before && !changes.at(-1).changed && !changes.at(-1).fallback);
+   console.log("CORTEX_PROBE dropped-change search-and-watch");
+   return;
+ }
  await page.context().setOffline(true);
  await page.getByText("Reconnecting",{exact:true}).waitFor();
  assert.equal(await page.locator("article,details button").count(),0);

@@ -189,3 +189,37 @@ follow ranked order until the file or byte budget runs out. The selected
 files and order can therefore change in a model request. Inspect
 `--memory --preview` before using `--memory --send`. The prompt excludes
 reviewer identities, decisions, votes, and rationales.
+
+## Replay recovery against a deliberate regression
+
+Use the disposable headless site, with its fixture already set up and running,
+the root Playwright and web dependencies installed, CHROMIUM configured,
+and a sibling Commons checkout. Run in the Cortex Nix shell. Avoid other
+fixture runs at the same time because they share the disposable site state.
+
+    export CORTEX_DISPOSABLE_ORIGIN=http://127.0.0.1:4591
+    make regression-loop
+
+The harness clones local HEAD into a temporary directory. It changes one
+Svelte error handler to reload the graph without the active query, then
+asks the review CLI for precedents. This scenario expects 016-refresh and
+the Commons 004-delivery implementation with its delivery test. A new
+ranking or code change that invalidates those assumptions stops the replay.
+
+Both builds run the same browser probe. It opens a search, confirms an
+ordinary edit arrives, drops a real change response and inspects the next
+read. Only a graph-only request with the designated exit code counts as
+the expected failure. The original viewer must request the same search,
+render the changed result, agree with fresh reads and resume live polling.
+Timeouts, build failures and inconsistent observations stop the run.
+
+After both observations the Make target creates a private disposable
+category, publishes a synthetic acceptance, and checks its topic ID and
+increased score on a fresh review of the mutation. Local artifacts are
+under `evidence-private/regressions/<operation UUID>/`. The fixture creates
+test topics on every run. To skip the acceptance and ranking check, build
+the binaries and run `python3 scripts/regression.py` without `--record`.
+
+This is a fixed scenario with a hand-authored test. It measures whether
+the test detects an injected regression. It does not discover a production
+bug, execute generated code, or train on a real team's decisions.

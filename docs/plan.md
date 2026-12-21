@@ -40,3 +40,4 @@ Each row is a separate branch. Run `arf spec show 001-workspace` for the first t
 | `feature/029-diff-review` | Trace tracked changes to decisions and review the patch against historical tests | 028 | `make lint test` |
 | `feature/030-review-memory` | Save human review verdicts in Discourse and recall them by project and path | 029 | `make lint test` |
 | `feature/031-review-ranking` | Rank cross-project review suggestions with trusted verdicts | 030 | `make lint test` |
+| `feature/032-regression-loop` | Replay a dropped notification and verify the resulting review feedback | 031 | `make regression-loop` |

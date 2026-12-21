@@ -1,5 +1,6 @@
 .PHONY: test plan lint check-plan
 test: check-plan
+	python3 scripts/test_regression.py
 	cargo test --locked
 lint: check-plan
 	cargo fmt --check
@@ -56,3 +57,8 @@ code-map:
 code-demo:
 	cargo build --locked --bin cortex-code-mcp
 	python3 film/code-demo.py
+
+.PHONY: regression-loop
+regression-loop:
+	cargo build --locked
+	python3 scripts/regression.py --record
