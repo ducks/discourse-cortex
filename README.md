@@ -1,5 +1,7 @@
 # Discourse Cortex
 
+[Explore Common Ground](docs/society.md), a four-way experiment in cooperation with a live Discourse ledger and offline replay.
+
 [Run the cross-project demo](film/code-demo.md) to trace a single Rust line to a test in another repository.
 
 [Show the generated browser test](docs/code.md#show-the-browser-comparison) in a standalone before-and-after replay.

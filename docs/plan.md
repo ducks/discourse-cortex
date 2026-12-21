@@ -43,3 +43,4 @@ Each row is a separate branch. Run `arf spec show 001-workspace` for the first t
 | `feature/032-regression-loop` | Replay a dropped notification and verify the resulting review feedback | 031 | `make regression-loop` |
 | `feature/033-generated-probe` | Generate and replay a bounded viewer test for active search refresh | 032 | `make compare-refresh` |
 | `feature/034-review-demo` | Show the generated refresh test in a portable side-by-side replay | 033 | `make review-demo` |
+| `feature/035-society` | Run a matched repeated prisoner's dilemma with four kinds of memory | 034 | `make lint test` |

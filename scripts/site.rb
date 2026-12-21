@@ -37,9 +37,9 @@ when "drop-feedback"
   vote = topic.posts.where(user_id: data["editor"]["id"]).order(post_number: :desc).first!
   abort unless vote.raw.start_with?("Cortex v1 reinforce ")
   vote.trash!(system)
-when "links", "review", "hide-link", "show-link"
+when "links", "review", "society", "hide-link", "show-link"
   data = JSON.parse(File.read(path))
-  if %w[links review].include?(ENV["FIXTURE"])
+  if %w[links review society].include?(ENV["FIXTURE"])
     category = Category.new(name: "Graph test #{SecureRandom.hex(4)}", user: system)
     category.set_permissions(group => :full)
     category.save!
