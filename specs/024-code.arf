@@ -1,0 +1,14 @@
+what = "Connect ARF specifications and reasoning records to Git history"
+why = "A blamed commit can have a documented specification even when it has no per-line ARF record."
+how = "Read committed refs, verify reachable implementation commits and evidence, then expose a typed graph and cited line, spec and keyword lookup."
+backup = "Report stale references explicitly. Never execute commands stored in ARF."
+[context]
+id = "024-code"
+status = "complete"
+commit = "76d54dd7ddaded5f08fcf1c0e57c05d3debf829a"
+branch = "feature/024-code"
+depends_on = ["023-investigate"]
+spec = "docs/code.md"
+acceptance = ["Recover the investigation rationale at src/investigate.rs:100.", "Separate line anchors from commit-wide specifications.", "Show dependencies, changed tests and evidence.", "Exercise moved lines and stale references in real Git repositories."]
+validation = ["cargo test --locked --test code"]
+evidence = ["evidence/024-code.md"]
