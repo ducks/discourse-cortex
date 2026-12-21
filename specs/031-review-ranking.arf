@@ -1,0 +1,14 @@
+what = "Rank cross-project review suggestions with trusted verdicts"
+why = "Findings with explicit provenance can help reviewers choose between historical precedents."
+how = "Scope feedback to the cited path and pair, use one bounded vote per trusted reviewer, then select peer tests in score order."
+backup = "Leave ordinary decisions neutral and use lexical scores without memory."
+[context]
+id = "031-review-ranking"
+status = "complete"
+commit = "56e5ab706785f039fc43b459809c06a2bdc4b1fb"
+branch = "feature/031-review-ranking"
+depends_on = ["030-review-memory"]
+spec = "docs/code.md"
+acceptance = ["Reject unrelated pairs.", "Verify that decisions reorder peer tests without sending rationale to the model.", "Show the topic IDs used to adjust scores."]
+validation = ["make lint test", "make live-review_memory"]
+evidence = ["evidence/031-review-ranking.md"]
