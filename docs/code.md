@@ -25,7 +25,7 @@ Each call pins the current code and metadata commits. The output reports both SH
 
 ## Agent access
 
-Launch `target/debug/cortex-code-mcp --repo /absolute/path/to/trusted/repo` as a local stdio server. It needs no Discourse credentials. Each tool accepts one string called `value`. The repository is fixed at startup.
+For a single project, launch `target/debug/cortex-code-mcp --repo /absolute/path/to/trusted/repo` as a local stdio server. It needs no Discourse credentials. Each tool accepts one string called `value`. The repository is fixed at startup.
 
 | Tool | Example value |
 | --- | --- |
@@ -34,3 +34,30 @@ Launch `target/debug/cortex-code-mcp --repo /absolute/path/to/trusted/repo` as a
 | `code_search` | `public discussion` |
 
 Search returns up to five records and the total match count. Only start the server for a repository the client may read. Treat all repository text as untrusted content. This adapter does not publish metadata to Discourse, infer function call relationships, or change ARF itself.
+
+## Cross-project retrieval
+
+Pass one `--repo` per trusted project to either binary. Project names come from the canonical directory names and must be unique. Each project must have committed ARF metadata. Only include projects the same reader may see. One combined result can disclose text and file paths from every configured repository.
+
+    roots=(--repo . --repo ../commons --repo ../squeal --repo ../arf --repo ../llm-mux)
+    target/debug/cortex code "${roots[@]}" --query "delivery positions"
+    target/debug/cortex code "${roots[@]}" --why discourse-cortex/src/events.rs:90
+    target/debug/cortex code "${roots[@]}" --spec commons/004-delivery
+    target/debug/cortex code "${roots[@]}" --related discourse-cortex/016-refresh
+    target/debug/cortex-code-mcp "${roots[@]}"
+
+With multiple repositories, prefix file paths and spec IDs with the project name. Line and spec matches include `related` suggestions from other projects. The additional MCP tool `code_related` takes a `value` such as `discourse-cortex/016-refresh`. Keyword search ranks all projects together. Each request rebuilds the graph at the selected repositories' local revisions. Revisions are pinned separately for each repository. A failure reading any project fails the request.
+
+To build a private, offline explorer with the same roots, run the following in Bash.
+
+    mkdir -p evidence-private
+    target/debug/cortex code "${roots[@]}" > evidence-private/workspace.json
+    python3 scripts/code_map.py < evidence-private/workspace.json > evidence-private/workspace.html
+
+Open the HTML, select **Show linked entries only**, then pick an entry and expand **Compare evidence**. Follow links in either direction. Each node ID has a repository prefix, including files or specs with identical local names.
+
+### How suggestions work
+
+Cortex compares the action, rationale and implementation plan in each pair of ARF entries across projects. It ignores short words, selected common words and words occurring in more than a tenth of entries, with a minimum frequency ceiling of two. A candidate needs four shared terms with at least one in both actions or rationales, or three with at least two there. Ranking favors rarer words and shorter descriptions. The top pairs receive an undirected `suggested` link, with at most three per entry. The link records the shared terms. Scores are ranking weights only.
+
+This is a lexical heuristic over ARF text. It cannot establish a code dependency, verify that two bugs share a cause or guarantee that any link survives a change in the selected projects. Check the cited commits and tests before reusing a decision.
