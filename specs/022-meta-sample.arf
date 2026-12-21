@@ -1,0 +1,14 @@
+what = "Expand anonymous Meta captures and repeat the discovery pilot"
+why = "Thirty-six topics leave too few alternatives to assess competing search hits."
+how = "Add bounded feed pagination and resume, expand offline index capacity, preserve the original snapshot and score the same queries with more topics."
+backup = "Keep the authenticated scan cap at fifty and refuse to replace the labeled capture."
+[context]
+id = "022-meta-sample"
+status = "complete"
+commit = "aa233708d77748dbb8e62052951095676d1c3815"
+branch = "feature/022-meta-sample"
+depends_on = ["021-meta-evaluation"]
+spec = "docs/discovery.md"
+acceptance = ["Check unique anonymous topics and original snapshot preservation.", "Run graph search and a separate report against the larger sample."]
+validation = ["make eval-expanded"]
+evidence = ["evidence/022-meta-sample.md"]
