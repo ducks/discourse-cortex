@@ -38,7 +38,7 @@ the declared implementation commits. It omits the ARF explanations.
 
 Only `python3 film/code-review.py --send` runs Claux with Particle-1 via
 OpenRouter. This sends both complete test files and their Git identifiers
-and can incur charges. Claux must be on PATH or built in ../claux/target/release
+and can incur charges. Claux must be on PATH
 with OpenRouter credentials configured. The temporary configuration excludes
 user MCP servers and plugins. The permission gate denies action requests.
 Raw text goes to evidence-private/particle.txt. A successful comparison writes

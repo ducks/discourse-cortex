@@ -1,3 +1,4 @@
+pub mod review;
 mod workspace;
 // Read both histories at fixed commits. Metadata is data, including validation commands.
 use crate::{Error, Result, rank};
