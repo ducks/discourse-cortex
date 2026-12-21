@@ -35,3 +35,4 @@ Each row is a separate branch. Run `arf spec show 001-workspace` for the first t
 | `feature/024-code` | Connect ARF specifications and reasoning records to Git history | 023 | `cargo test --locked --test code` |
 | `feature/025-inline-arf` | Read ARF folders committed alongside code | 024 | `cargo test --locked --test code` |
 | `feature/026-workspace` | Search multiple repository histories and propose cross-project connections | 025 | `cargo test --locked --test code` |
+| `feature/027-code-demo` | Demonstrate one committed line leading to a cross-project test | 026 | `make code-demo` |

@@ -51,3 +51,8 @@ code-map:
 	mkdir -p evidence-private
 	target/debug/cortex code > evidence-private/code-graph.json
 	python3 scripts/code_map.py < evidence-private/code-graph.json > evidence-private/code.html
+
+.PHONY: code-demo
+code-demo:
+	cargo build --locked --bin cortex-code-mcp
+	python3 film/code-demo.py
