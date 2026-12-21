@@ -33,3 +33,8 @@ live-refresh:
 eval-meta:
 	cargo build --locked --example eval_meta
 	python3 scripts/eval_meta.py evidence-private/meta.json
+
+.PHONY: eval-expanded
+eval-expanded:
+	cargo build --locked --example eval_meta
+	python3 scripts/eval_meta.py evidence-private/meta-expanded.json --expanded

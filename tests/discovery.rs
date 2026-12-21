@@ -94,3 +94,23 @@ fn refresh_reuses_unchanged_topics_and_drops_stale_content() {
     );
     assert_eq!(index.read(None).unwrap()["nodes"], json!([]));
 }
+
+#[test]
+fn larger_offline_samples_remain_bounded() {
+    let mut index =
+        cortex::discovery::Index::new(Url::parse("https://meta.discourse.org/").unwrap());
+    let topics: Vec<_> = (1..=251)
+        .map(|i| topic(i, "<p>Public discussion</p>"))
+        .collect();
+    assert_eq!(
+        index
+            .refresh(serde_json::from_value(json!(&topics[..250])).unwrap())
+            .unwrap(),
+        250
+    );
+    assert!(
+        index
+            .refresh(serde_json::from_value(json!(topics)).unwrap())
+            .is_err()
+    );
+}

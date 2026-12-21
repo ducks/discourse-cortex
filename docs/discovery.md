@@ -74,3 +74,17 @@ I chose 24 queries with one intended topic each after inspecting the 36-topic sa
 The opener count measures which post was selected. A reply can be more useful than the opener. For example, the graph retrieved [the upgrade notification setting](https://meta.discourse.org/t/-/212994/2) at rank two when keyword search missed that topic entirely. The graph also pushed the target for the bundled plugins query from first to second and the small-screen pagination target from second to third.
 
 The last two variants were added after inspecting the first results. The frequency check suppresses results unless at least one query term occurs in one to half of the topics. It eliminated the passport mismatch but still returned results for laptop battery replacement and phishing response. Only the evaluation example implements these variants. The top-five gain of 4.2 percentage points falls short of the proposed five-point threshold in [the demo plan](demo.md). Keep defaults unchanged and collect independent questions before drawing conclusions about ranking quality.
+
+## Expanding a capture
+
+Use a separate file to preserve the original pilot. The following commands assume the labeled 36-topic capture exists.
+
+    cp -n evidence-private/meta.json evidence-private/meta-expanded.json
+    python3 scripts/sample.py evidence-private/meta-expanded.json --resume --limit 150 --pages 3
+    cargo build --locked
+    target/debug/cortex meta evidence-private/meta-expanded.json | python3 scripts/map.py 414624 > evidence-private/meta-expanded.html
+    make eval-expanded
+
+The sampler checks up to five recent feed pages and follows links and quotes. It spaces requests by at least 1.1 seconds. It stops at the topic limit, after that many topic requests per invocation or when the queue is empty. It checkpoints after every accepted topic. Resume keeps existing entries as captured, including their old visibility and text. Keep these files private. Start from a new path to obtain a fresh anonymous capture.
+
+The offline index accepts up to 250 topics. Authenticated scans still enforce 50. In the offline map, select **Neighbors only** to hide topics outside the current neighborhood. The expanded evaluation checks the original digest and requires an unchanged copy of every original topic at the start of the larger sample. It writes a separate report to `evidence-private/meta-expanded-report.json`. This tests competition from additional topics for the existing questions. Recheck the absent labels if new topics could answer them.

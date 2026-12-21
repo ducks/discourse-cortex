@@ -251,7 +251,7 @@ impl Index {
     }
     pub fn refresh(&mut self, mut topics: Vec<Discussion>) -> Result<usize> {
         topics.sort_by_key(|t| t.id);
-        if topics.len() > 50
+        if topics.len() > 250
             || topics.windows(2).any(|pair| pair[0].id == pair[1].id)
             || topics
                 .iter()

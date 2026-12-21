@@ -30,3 +30,4 @@ Each row is a separate branch. Run `arf spec show 001-workspace` for the first t
 | `feature/019-discovery` | Infer a read-only network from ordinary discussions | 010 | `make live-discovery` |
 | `feature/020-index` | Reuse discovery signals and term postings across searches | 019 | `make live-index` |
 | `feature/021-meta-evaluation` | Measure topic discovery on a fixed public forum snapshot | 020 | `make eval-meta` |
+| `feature/022-meta-sample` | Expand anonymous Meta captures and repeat the discovery pilot | 021 | `make eval-expanded` |
