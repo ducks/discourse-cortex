@@ -32,3 +32,4 @@ Each row is a separate branch. Run `arf spec show 001-workspace` for the first t
 | `feature/021-meta-evaluation` | Measure topic discovery on a fixed public forum snapshot | 020 | `make eval-meta` |
 | `feature/022-meta-sample` | Expand anonymous Meta captures and repeat the discovery pilot | 021 | `make eval-expanded` |
 | `feature/023-investigate` | Surface uncited connections from a public discussion snapshot | 022 | `make investigate` |
+| `feature/024-code` | Connect ARF specifications and reasoning records to Git history | 023 | `cargo test --locked --test code` |

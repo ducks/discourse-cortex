@@ -44,3 +44,10 @@ investigate:
 	cargo build --locked
 	target/debug/cortex meta evidence-private/meta-expanded.json --investigate > evidence-private/investigations.json
 	python3 scripts/digest.py evidence-private/investigations.json > evidence-private/digest.html
+
+.PHONY: code-map
+code-map:
+	cargo build --locked
+	mkdir -p evidence-private
+	target/debug/cortex code > evidence-private/code-graph.json
+	python3 scripts/code_map.py < evidence-private/code-graph.json > evidence-private/code.html

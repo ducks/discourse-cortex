@@ -1,0 +1,85 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cortex / Code history</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0a141d;color:#e6f1f4;font:16px/1.5 system-ui}
+header{padding:18px 4vw;background:#10212e;border-bottom:1px solid #2c4352;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+strong{font-size:20px}small,code,label{color:#8ce6cc;font:13px/1.6 monospace;overflow-wrap:anywhere}
+main{display:grid;grid-template-columns:minmax(260px,30%) auto;max-width:1500px;margin:auto}
+nav{padding:26px 22px;height:calc(100vh - 68px);overflow:auto;border-right:1px solid #294150;position:sticky;top:0}
+button,input{font:inherit;background:#112532;color:inherit;border:1px solid #2d4857;text-align:left;border-radius:9px;padding:10px 14px;width:100%;overflow-wrap:anywhere}
+button{margin:4px 0;cursor:pointer}button:hover,button[aria-current=true]{border-color:#6fdfbf;background:#16373d}
+input{margin:8px 0 16px;background:#09121b}section{padding:4vh 4vw;min-width:0}h1{font-size:clamp(26px,3vw,39px);line-height:1.15;margin:12px 0}
+p{margin:5px 0 15px;color:#cfdee6;overflow-wrap:anywhere}h2{font-size:17px;margin:22px 0 5px}
+article{border-left:3px solid #65dbc1;padding:14px 18px;background:#112532;margin:20px 0}article p{margin-bottom:0}
+aside{display:grid;grid-template-columns:1fr 1fr;gap:12px}code{display:block;color:#a7cfff}details{margin:14px 0}summary{cursor:pointer;color:#aac9dc}#warnings{color:#ffbc95}ul{margin:6px 0;padding-left:20px}
+@media(max-width:740px){main,aside{display:block}nav{height:210px;position:static;border-bottom:1px solid #2d4857}section{padding:20px}}
+</style>
+<header><strong>Cortex &nbsp; / &nbsp; Code history</strong><small id="stats"></small></header>
+<main><nav><label for="filter">Find a spec, file or commit</label><input type="search" id="filter" placeholder="Try investigate.rs"><div id="list"></div></nav>
+<section><div id="warnings"></div><div id="view"></div></section></main>
+<script>
+const {head,arf,nodes,edges,issues}=/*GRAPH*/;
+const $=id=>document.getElementById(id);
+const entries=Object.keys(nodes).filter(k=>nodes[k].metadata).reverse();
+const label=id=>id.replace(/^(record:records\/|spec:)/,'');
+const link=(parent,id)=>{
+ const b=add(parent,'button','');
+ add(b,'small',label(id));
+ add(b,'div',nodes[id].metadata.what);
+ b.onclick=()=>{location.hash=encodeURIComponent(id)};
+ b.setAttribute('aria-current',id===current);
+};
+function add(parent,tag,text){
+ const e=document.createElement(tag);e.textContent=text;parent.append(e);return e;
+}
+let current;
+$('stats').textContent=entries.length+' ARF entries  /  '+edges.length+' relationships  /  HEAD '+head.slice(0,8);
+for(const issue of issues)add($('warnings'),'p',issue);
+function list(){
+ const q=$('filter').value.toLowerCase().trim();
+ $('list').replaceChildren();
+ for(const id of entries){
+  const n=nodes[id], c=nodes['commit:'+n.implementation];
+  if(JSON.stringify([id,n,c]).toLowerCase().includes(q))link($('list'),id);
+ }
+ if(!$('list').childElementCount)add($('list'),'p','No matches');
+}
+function show(){
+ let id=location.hash.slice(1);
+ try{id=decodeURIComponent(id)}catch{id=''}
+ current=entries.includes(id)?id:entries[0];
+ list();
+ const v=$('view');v.replaceChildren();
+ if(!current){add(v,'p','No ARF entries in this revision');return}
+ const n=nodes[current],m=n.metadata,ctx=m.context,c=nodes['commit:'+n.implementation];
+ add(v,'small',label(current)+'  /  '+(ctx.status||n.kind));
+ add(v,'h1',m.what);
+ const why=add(v,'article','');add(why,'small','WHY');add(why,'p',m.why);
+ if(m.how)add(v,'p',m.how);
+ const links=add(v,'aside','');
+ for(const [name,key,other] of [['Depends on','source','target'],['Used by','target','source']]){
+  const items=edges.filter(e=>e.relation==='depends_on'&&e[key]===current);
+  if(!items.length)continue;
+  const col=add(links,'div','');add(col,'h2',name);
+  for(const e of items)link(col,e[other]);
+ }
+ if(c){
+  add(v,'h2','Implementation');add(v,'code',c.sha.slice(0,12)+'  '+c.subject);
+  const files=add(v,'details','');add(files,'summary',c.changed.length+' changed paths');
+  for(const path of c.changed)add(files,'code',path);
+  if(c.changedTests.length){add(v,'h2','Changed tests');for(const path of c.changedTests)add(v,'code',path)}
+ }
+ if(ctx.validation.length){add(v,'h2','Recorded validation');for(const command of ctx.validation)add(v,'code',command)}
+ if(n.evidence?.length){add(v,'h2','Evidence at implementation');for(const ev of n.evidence)add(v,'code',ev.path+'  /  blob '+ev.blob.slice(0,10))}
+ if(ctx.acceptance.length){add(v,'h2','Acceptance criteria');const ul=add(v,'ul','');for(const a of ctx.acceptance)add(ul,'li',a)}
+ if(m.backup){add(v,'h2','Fallback');add(v,'p',m.backup)}
+ add(v,'small','ARF '+arf.slice(0,8)+'  /  '+n.source);
+ window.scrollTo(0,0);
+}
+$('filter').oninput=list;
+window.onhashchange=show;
+show();
+</script>
