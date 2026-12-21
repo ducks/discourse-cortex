@@ -3,9 +3,9 @@ import argparse
 import json
 from pathlib import Path
 import re
-import shutil
+import sys
 import subprocess
-import tempfile
+
 
 root = Path(__file__).resolve().parents[1]
 out = root / "evidence-private"
@@ -67,29 +67,6 @@ def check(files, result):
     return result
 
 
-def run(task):
-    binary = shutil.which("claux") or root.parent / "claux/target/release/claux"
-    with tempfile.TemporaryDirectory() as cwd:
-        config = Path(cwd) / "config.toml"
-        config.write_text("""default_profile = "particle-1"
-[providers.openrouter]
-type = "openai"
-name = "openrouter"
-base_url = "https://openrouter.ai/api/v1"
-protocol = "chat_completions"
-api_key_env = "OPENROUTER_API_KEY"
-[model_profiles.particle-1]
-provider = "openrouter"
-model = "particle-ai/particle-1"
-""")
-        response = subprocess.run(
-            [binary, "--config", config, "--permission-gate", shutil.which("false"),
-             "-p", task], cwd=cwd, text=True, stdout=subprocess.PIPE, timeout=240)
-        if response.returncode:
-            raise SystemExit(f"Claux exited with status {response.returncode}")
-        return response.stdout
-
-
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--send", action="store_true", help="Send both tests to OpenRouter")
@@ -99,7 +76,8 @@ if __name__ == "__main__":
     if not args.send:
         print(task)
     else:
-        raw = run(task)
+        raw = subprocess.check_output([sys.executable, "-I", root / "scripts/particle.py"],
+                                      input=task, text=True)
         (out / "particle.txt").write_text(raw)
         result = check(files, json.loads(raw.strip().removeprefix("```json").removesuffix("```")))
         rendered = json.dumps(result, indent=2)

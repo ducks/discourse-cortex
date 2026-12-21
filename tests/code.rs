@@ -321,3 +321,100 @@ fn workspace_separates_identical_ids_and_restricts_lookups() {
         assert!(!r.status.success());
     }
 }
+
+impl Repo {
+    fn review(&self, args: &[&str]) -> Value {
+        let output = Command::new(env!("CARGO_BIN_EXE_cortex"))
+            .current_dir(&self.0)
+            .args(["review", "--diff"])
+            .args(args)
+            .env_clear()
+            .env("PATH", std::env::var_os("PATH").unwrap())
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        serde_json::from_slice(&output.stdout).unwrap()
+    }
+}
+
+#[test]
+fn review_tracks_old_lines_and_separates_insertions() {
+    let repo = Repo::new();
+    repo.save("ignored.txt", "untracked");
+    assert_eq!(repo.review(&[])["status"], "clean");
+    repo.save(
+        "after.rs",
+        "prefix\nfirst line\nreplacement\nthird line\nfourth line\nfifth line\n",
+    );
+    repo.save("new.rs", "new staged content");
+    repo.git(&["add", "after.rs", "new.rs"]);
+    repo.save(
+        "after.rs",
+        "prefix\nfirst line\nreplacement\nthird line\nfourth line\n",
+    );
+    let report = repo.review(&[]);
+    assert!(report.get("prompt").is_none());
+    assert_eq!(report["files"].as_array().unwrap().len(), 2);
+    let file = &report["files"][0];
+    assert_eq!(file["anchors"], 2);
+    let record = file["matches"]
+        .as_object()
+        .unwrap()
+        .iter()
+        .find(|(k, _)| k.contains("/record:"))
+        .unwrap()
+        .1;
+    assert_eq!(record["origin"]["path"], "before.rs");
+    assert_eq!(record["origin"]["line"], 2);
+    assert_eq!(record["headLine"], 3);
+    assert_eq!(record["basis"], "changed");
+    assert_eq!(report["files"][1]["new"], true);
+    assert_eq!(report["files"][1]["matches"], serde_json::json!({}));
+    repo.save(
+        "after.rs",
+        "prefix\nfirst line\nsecond line\ninsert\nthird line\nfourth line\nfifth line\n",
+    );
+    repo.save("proof.md", "uncommitted context");
+    let one = repo.review(&["--path", "after.rs", "--context", "proof.md", "--preview"]);
+    assert_eq!(one["files"].as_array().unwrap().len(), 1);
+    assert!(
+        one["files"][0]["matches"]
+            .as_object()
+            .unwrap()
+            .values()
+            .all(|v| v["basis"] == "adjacent")
+    );
+    let prompt = one["prompt"].as_str().unwrap();
+    assert!(prompt.contains("+insert"));
+    assert!(prompt.contains("changed later"));
+    assert!(!prompt.contains("uncommitted context"));
+    assert!(!prompt.contains("new staged content"));
+    assert!(!prompt.contains("touch forbidden"));
+    assert!(!repo.0.join("forbidden").exists());
+}
+
+#[test]
+fn review_uses_only_pinned_peer_tests() {
+    let a = Repo::new();
+    let b = Repo::new();
+    for repo in [&a, &b] {
+        let sha = repo.git(&["rev-list", "--max-parents=0", "HEAD"]);
+        repo.save(".arf/specs/sync.arf",&format!("what='Durable event delivery'\nwhy='Catch up missed events after disconnects'\n[context]\ncommit='{sha}'\n"));
+        repo.commit();
+    }
+    b.save("tests/real.rs", "uncommitted peer edit");
+    a.save("after.rs", "prefix\nfirst line\n");
+    let report = a.review(&["--repo", b.0.to_str().unwrap(), "--preview"]);
+    assert_eq!(report["related"].as_array().unwrap().len(), 1);
+    assert_eq!(report["tests"].as_array().unwrap().len(), 2);
+    assert!(
+        !report["prompt"]
+            .as_str()
+            .unwrap()
+            .contains("uncommitted peer edit")
+    );
+}

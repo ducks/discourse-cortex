@@ -9,6 +9,8 @@ struct Args {
 #[derive(Subcommand)]
 enum Command {
     Code(cortex::code::Args),
+    /// Trace tracked changes to ARF decisions and related tests
+    Review(cortex::code::review::Args),
     Meta {
         file: std::path::PathBuf,
         #[arg(long)]
@@ -84,6 +86,9 @@ enum Command {
 }
 fn run() -> Result<Value> {
     let args = Args::parse();
+    if let Command::Review(args) = args.command {
+        return cortex::code::review::run(args);
+    }
     if let Command::Code(args) = args.command {
         return cortex::code::run(args);
     }
@@ -108,7 +113,7 @@ fn run() -> Result<Value> {
     }
     let mut f = Forum::connect(Config::env()?)?;
     match args.command {
-        Command::Code(_) | Command::Meta { .. } => unreachable!(),
+        Command::Review(_) | Command::Code(_) | Command::Meta { .. } => unreachable!(),
         Command::Reinforce {
             topic,
             edge,

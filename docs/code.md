@@ -61,3 +61,47 @@ Open the HTML, select **Show linked entries only**, then pick an entry and expan
 Cortex compares the action, rationale and implementation plan in each pair of ARF entries across projects. It ignores short words, selected common words and words occurring in more than a tenth of entries, with a minimum frequency ceiling of two. A candidate needs four shared terms with at least one in both actions or rationales, or three with at least two there. Ranking favors rarer words and shorter descriptions. The top pairs receive an undirected `suggested` link, with at most three per entry. The link records the shared terms. Scores are ranking weights only.
 
 This is a lexical heuristic over ARF text. It cannot establish a code dependency, verify that two bugs share a cause or guarantee that any link survives a change in the selected projects. Check the cited commits and tests before reusing a decision.
+
+## Review tracked changes
+
+From a trusted repository root with committed ARF metadata, run the built CLI.
+The current repository is always included. Add a separate `--repo` for each
+trusted peer. No Discourse credentials are required.
+
+    target/debug/cortex review --diff
+    target/debug/cortex review --diff --repo ../commons --path scripts/test-refresh.cjs
+
+The JSON report compares HEAD to the tracked working tree, combining staged
+and unstaged edits. Untracked files are excluded. Renames appear as removal
+and addition. Replacements and deletions trace old lines through Git blame.
+Insertions use the previous HEAD line, or the first line for a leading insert.
+These matches carry `basis: adjacent`. New and formerly empty files have no
+line history. A match shows one representative location per decision per file.
+Only declared, reachable implementations qualify. Shared terms explain why
+a peer appears. A peer without an implementation contributes no test text.
+
+Review limits are 32 paths, 32,000 patch bytes and 512 old lines per file.
+Use `--path` to narrow the diff. Binary and mode-only changes have no text
+hunks. Cortex selects up to six historical regular test files, each up to
+24,000 bytes and at most 48,000 bytes combined. Check the actual selection
+in `tests`. Historical files can be stale.
+
+### Optional Particle-1 review
+
+    args=(review --diff --repo ../commons --path scripts/test-refresh.cjs --context web/src/routes/+page.svelte)
+    target/debug/cortex "${args[@]}" --preview | jq -r .prompt
+    target/debug/cortex "${args[@]}" --send | jq '{status, review}'
+
+Preview the exact user prompt locally. Only use `--send` for content approved
+for OpenRouter. Each invocation reads the repositories again. The prompt
+includes zero-context text patches, selected historical tests and optionally
+one regular file at HEAD from `--context` (up to 24,000 bytes). Check for
+sensitive text, including removed lines. The runner needs Python 3, Claux
+on PATH and configured OpenRouter credentials. It uses an isolated Claux
+configuration and a denial gate for actions. Provider charges may apply.
+
+A result of `abstained` means the model returned no finding. For an
+`unverified_hypothesis`, the CLI checks a changed line and any structured
+test quotation against the input. It returns the first exact matching location.
+This does not verify prose, runtime behavior or the proposed fix. No proposed
+test runs automatically. A clean selection returns `clean` without a model call.
