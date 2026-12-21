@@ -28,3 +28,21 @@ Use the root Playwright installation and the viewer fonts from web/node_modules.
     ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate,duration,nb_frames -of compact film/code-history.mp4
 
 The renderer checks the expected request, selected matches, source signature and test assertions before presenting this specific story. Source code comes from the captured Git revisions. The second suggestion is paraphrased. Results may change as the projects evolve. The MP4 contains project names, rationale text, short commit IDs and code excerpts. Review them before sharing externally.
+
+## Optional test comparison
+
+After running the default `make code-demo`, preview the complete prompt locally
+with `python3 film/code-review.py`. This experiment selects the Cortex and
+Commons test paths explicitly. It requires the sibling Commons checkout and
+the declared implementation commits. It omits the ARF explanations.
+
+Only `python3 film/code-review.py --send` runs Claux with Particle-1 via
+OpenRouter. This sends both complete test files and their Git identifiers
+and can incur charges. Claux must be on PATH or built in ../claux/target/release
+with OpenRouter credentials configured. The temporary configuration excludes
+user MCP servers and plugins. The permission gate denies action requests.
+Raw text goes to evidence-private/particle.txt. A successful comparison writes
+evidence-private/particle.json after checking two exact line quotations.
+Check the exit status before reading results because previous files can remain.
+Read the surrounding code before acting on a proposal. Quotes establish what
+the files say, without validating the model's interpretation.
