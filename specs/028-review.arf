@@ -1,0 +1,14 @@
+what = "Compare two pinned regression tests with an opt-in model review"
+why = "A vocabulary match alone cannot establish whether a regression scenario transfers."
+how = "Read the demo pair from Git, send only on explicit request, check both citations locally, and adapt a missed delivery scenario to the viewer."
+backup = "Default to a local preview and keep raw results private."
+[context]
+id = "028-review"
+status = "complete"
+commit = "7f22d88d68c4de14159ebed4e45910ce09ff1bc8"
+branch = "feature/028-review"
+depends_on = ["027-code-demo"]
+spec = "film/code-demo.md"
+acceptance = ["Preview without network access.", "Require declared implementations and exact source lines from both tests.", "Drop a real change response and verify the active search and graph recover."]
+validation = ["python3 film/test_review.py", "make live-refresh"]
+evidence = ["evidence/028-review.md"]
