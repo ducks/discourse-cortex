@@ -6,12 +6,13 @@ path = "/tmp/cortex-fixture.json"
 group = Group.find_or_create_by!(name: "cortexreaders")
 system = Discourse.system_user
 case ENV.fetch("FIXTURE")
-when "native-edit", "native-delete"
+when "native-edit", "native-move", "native-delete"
   data = JSON.parse(File.read(path))
   topic = Topic.find_by!(category_id: data.fetch("native"), id: data.fetch("native_ids").last)
-  if ENV["FIXTURE"] == "native-edit"
+  if ENV["FIXTURE"] != "native-delete"
+    city = ENV["FIXTURE"] == "native-edit" ? "Oslo" : "Bergen"
     post = topic.first_post
-    post.revise(post.user, {raw: "The cluster moved to Oslo."}, {skip_validations: true})
+    post.revise(post.user, {raw: "The cluster moved to #{city}."}, {skip_validations: true})
   else
     topic.trash!(system)
   end

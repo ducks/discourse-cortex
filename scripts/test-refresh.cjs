@@ -43,6 +43,23 @@ const fresh=(...args)=>JSON.parse(execFileSync("target/debug/cortex",args,{env,s
  assert(changes.some(c=>c.changed&&!c.fallback));
  await compare();
  console.log("Edit arrived through a Discourse event");
+ // Block the next poll until the edit commits, then discard its real response.
+ const before=changes.length;
+ const failed=page.waitForEvent("requestfailed",{predicate:r=>r.url().endsWith("/changes"),timeout:180000});
+ await page.route("**/changes",async route=>{
+   fixture("native-move");
+   const response=await route.fetch();
+   assert(response.ok());
+   const state=await response.json();
+   assert(state.changed&&!state.fallback);
+   await route.abort("connectionreset");
+ },{times:1});
+ await failed;
+ await page.locator("article").filter({hasText:"Bergen"}).waitFor();
+ assert.equal(await page.inputValue("#q"),"Zephyr");
+ assert.equal(changes.length,before);
+ await compare();
+ console.log("Dropped edit response recovered with active search and graph intact");
  await page.context().setOffline(true);
  await page.getByText("Reconnecting",{exact:true}).waitFor();
  assert.equal(await page.locator("article,details button").count(),0);
