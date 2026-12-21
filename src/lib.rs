@@ -14,6 +14,7 @@ pub mod fold;
 pub mod graph;
 pub mod html;
 pub mod http;
+pub mod investigate;
 pub mod marker;
 pub mod rank;
 pub mod session;

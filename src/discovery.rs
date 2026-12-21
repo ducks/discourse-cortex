@@ -44,7 +44,7 @@ struct Signals {
     links: BTreeMap<u64, u64>,
     quotes: BTreeMap<u64, u64>,
 }
-fn topic_id(base: &Url, href: &str) -> Option<u64> {
+pub(crate) fn topic_id(base: &Url, href: &str) -> Option<u64> {
     let url = base.join(href).ok()?;
     if base.origin() != url.origin() {
         return None;

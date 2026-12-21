@@ -12,6 +12,8 @@ enum Command {
         file: std::path::PathBuf,
         #[arg(long)]
         query: Option<String>,
+        #[arg(long, conflicts_with = "query")]
+        investigate: bool,
     },
     Reinforce {
         #[arg(long)]
@@ -81,9 +83,17 @@ enum Command {
 }
 fn run() -> Result<Value> {
     let args = Args::parse();
-    if let Command::Meta { file, query } = args.command {
+    if let Command::Meta {
+        file,
+        query,
+        investigate,
+    } = args.command
+    {
         let bytes = std::fs::read(file).map_err(|_| cortex::Error::Invalid)?;
         let topics = serde_json::from_slice(&bytes).map_err(|_| cortex::Error::Invalid)?;
+        if investigate {
+            return cortex::investigate::scan(topics);
+        }
         return cortex::discovery::project(
             &url::Url::parse("https://meta.discourse.org/").unwrap(),
             topics,
