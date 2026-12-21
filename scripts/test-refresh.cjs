@@ -35,13 +35,20 @@ const fresh=(...args)=>JSON.parse(execFileSync("target/debug/cortex",args,{env,s
  await page.goto(url);
  await page.getByText("3 topics / 2 links").waitFor();
  await page.fill("#q","Zephyr");
+ const submitted=page.waitForRequest(r=>r.method()==="POST" && r.url().endsWith("/search"));
  await page.click("form button");
+ assert.equal((await submitted).postData(),"Zephyr");
  await page.locator("article").filter({hasText:"Helsinki"}).waitFor();
  await page.getByText("Live",{exact:true}).waitFor();
  assert(trace.includes("POST /api/event-polls"));
  assert(changes.length>=1 && !changes.at(-1).changed);
  console.log("Idle event subscription verified");
- if(plan){await runPlan(page,plan,compare);return}
+ if(plan){
+   const capture=process.env.CORTEX_CAPTURE;
+   if(capture)await page.setViewportSize({width:1220,height:1050});
+   await runPlan(page,plan,compare,capture?require("./review-capture.cjs")(page,capture):null);
+   return;
+ }
  fixture("native-edit");
  await page.locator("article").filter({hasText:"Oslo"}).waitFor();
  assert(changes.some(c=>c.changed&&!c.fallback));

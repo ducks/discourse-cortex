@@ -13,10 +13,12 @@ function readPlan(file){
  return {edit,triggers,checks};
 }
 
-async function runPlan(page,plan,compare){
+async function runPlan(page,plan,compare,capture){
  const {edit,triggers,checks}=plan;
  const input=edit==="draft"?"Unsubmitted":edit==="clear"?"":"Zephyr";
+ if(capture)await capture("search");
  if(edit)await page.fill("#q",input);
+ if(capture && edit)await capture(edit);
  let request;
  for(const trigger of triggers){
    const response=page.waitForResponse(r=>r.request().method()==="POST" && /\/(graph|search)$/.test(r.url()));
@@ -28,6 +30,7 @@ async function runPlan(page,plan,compare){
    await read.finished();
    await page.getByText("Live",{exact:true}).waitFor();
  }
+ if(capture)await capture("refresh",request);
  const search=request.url().endsWith("/search") && request.postData()==="Zephyr";
  const count=await page.locator("article").count();
  console.log("Viewer read",new URL(request.url()).pathname,"with",count,"results");

@@ -261,3 +261,28 @@ always checks that pending edits survive. A proposal may abstain or fail
 to distinguish the two builds. This comparison covers lost search results
 only. It never publishes a vote for a peer merely because its test was
 included in the prompt.
+
+## Show the browser comparison
+
+Open `evidence-private/review-demo.html` in a browser and choose **Replay
+test**. The three steps show actual Chromium captures from the original
+viewer and the fix. Use the arrow keys or select a step to pause there.
+Select either capture to enlarge it. **View evidence** shows the code
+change, why Commons appeared, the generated test and the expected excerpts.
+
+The single HTML file works offline. It embeds the screenshots, a local
+font, the plan and fixture observations. It includes project and test
+names, short Git IDs, example content and disposable topic numbers.
+Inspect it before sharing. Keep the full review, logs and site configuration
+private.
+
+To rebuild, use the disposable server and browser setup from the recovery
+replay. In the Nix shell with CHROMIUM set, run the following command.
+
+    CORTEX_DISPOSABLE_ORIGIN=http://127.0.0.1:4591 make review-demo
+
+The target builds 5580864 and then substitutes the viewer page from
+6cd3dd0. It runs the saved plan, checks the specific results and tests
+the exported UI in an offline browser at desktop and phone sizes. It
+also saves `evidence-private/review-demo.png` and
+`evidence-private/review-mobile.png`. No model call is required.

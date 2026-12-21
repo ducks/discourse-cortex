@@ -67,3 +67,10 @@ regression-loop:
 compare-refresh:
 	cargo build --locked
 	python3 scripts/compare_probe.py tests/refresh-plan.json --base 5580864
+
+.PHONY: review-demo
+review-demo:
+	cargo build --locked
+	python3 scripts/compare_probe.py tests/refresh-plan.json --base 5580864 --capture-demo
+	python3 scripts/review_demo.py
+	node scripts/test-review-demo.cjs
