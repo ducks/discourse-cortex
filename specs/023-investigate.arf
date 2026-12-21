@@ -1,0 +1,14 @@
+what = "Surface uncited connections from a public discussion snapshot"
+why = "A reader cannot search for a connection they have never considered."
+how = "Generate candidates from the corpus, challenge them against observed references and redundant evidence, and produce local drafts with post citations."
+backup = "No execution, posting, agent dispatch or inferred changes to trusted memory."
+[context]
+id = "023-investigate"
+status = "complete"
+commit = "677801734f52a69ac14d6608af0a752592acbf0d"
+branch = "feature/023-investigate"
+depends_on = ["022-meta-sample"]
+spec = "docs/discovery.md"
+acceptance = ["No query or topic seeds.", "Report rejected proposals.", "Review cited evidence manually.", "Keep all source excerpts local."]
+validation = ["make investigate"]
+evidence = ["evidence/023-investigate.md"]
