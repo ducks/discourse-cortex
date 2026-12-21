@@ -15,3 +15,4 @@ scraper = "0.24"
 uuid = { version = "1", features = ["v4"] }
 mcp-stdio = "20260721.0.0"
 tiny_http = "0.12"
+toml = "0.8.23"

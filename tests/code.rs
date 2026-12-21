@@ -1,0 +1,193 @@
+use serde_json::Value;
+use std::{fs, path::PathBuf, process::Command};
+
+struct Repo(PathBuf);
+impl Repo {
+    fn git(&self, args: &[&str]) -> String {
+        let r = Command::new("git")
+            .current_dir(&self.0)
+            .args([
+                "-c",
+                "user.name=Cortex Fixture",
+                "-c",
+                "user.email=fixture@example.invalid",
+            ])
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(r.status.success(), "{}", String::from_utf8_lossy(&r.stderr));
+        String::from_utf8(r.stdout).unwrap().trim().to_owned()
+    }
+    fn run(&self, args: &[&str]) -> Value {
+        let r = Command::new(env!("CARGO_BIN_EXE_cortex"))
+            .current_dir(&self.0)
+            .arg("code")
+            .args(args)
+            .env_clear()
+            .env("PATH", std::env::var_os("PATH").unwrap())
+            .output()
+            .unwrap();
+        assert!(r.status.success(), "{}", String::from_utf8_lossy(&r.stderr));
+        serde_json::from_slice(&r.stdout).unwrap()
+    }
+    fn save(&self, path: &str, text: &str) {
+        let path = self.0.join(path);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, text).unwrap();
+    }
+    fn commit(&self) {
+        self.git(&["add", "-A"]);
+        self.git(&["commit", "-m", "fixture"]);
+    }
+    fn new() -> Self {
+        let r = Repo(std::env::temp_dir().join(uuid::Uuid::new_v4().to_string()));
+        fs::create_dir(&r.0).unwrap();
+        r.git(&["init", "-b", "main"]);
+        r.save(
+            "before.rs",
+            "first line\nsecond line\nthird line\nfourth line\nfifth line\n",
+        );
+        r.save("tests/real.rs", "test");
+        r.save("proof.md", "baseline");
+        r.commit();
+        let sha = r.git(&["rev-parse", "HEAD"]);
+        r.git(&["mv", "before.rs", "after.rs"]);
+        r.save(
+            "after.rs",
+            "prefix\nfirst line\nsecond line\nthird line\nfourth line\nfifth line\n",
+        );
+        r.save("proof.md", "changed later");
+        r.commit();
+        r.git(&["switch", "--orphan", "arf"]);
+        r.save(
+            "specs/work.arf",
+            &format!(
+                r#"what = "Add checkpoints"
+why = "Retain history"
+[context]
+id = "work"
+commit = "{sha}"
+depends_on = ["future"]
+validation = ["touch forbidden"]
+evidence = ["proof.md","missing.md"]
+"#
+            ),
+        );
+        r.save(
+            "specs/future.arf",
+            "what='Plan'\nwhy='Explain'\n[context]\nid='future'\nstatus='planned'",
+        );
+        r.save(
+            &format!("records/{}/agent.toml", &sha[..8]),
+            "what='Anchor'\nwhy='Local'\n[[files]]\npath='before.rs'\nlines=[2,2]",
+        );
+        r.save(
+            "specs/stale.arf",
+            "what='Stale'\nwhy='History'\n[context]\ncommit='deadbeef'\ndepends_on=['absent']",
+        );
+        r.commit();
+        r.git(&["switch", "main"]);
+        r
+    }
+}
+impl Drop for Repo {
+    fn drop(&mut self) {
+        fs::remove_dir_all(&self.0).unwrap()
+    }
+}
+#[test]
+fn blame_follows_renames_and_limits_anchors() {
+    let repo = Repo::new();
+    repo.save("after.rs", "uncommitted\n");
+    let v = repo.run(&["--why", "after.rs:3"]);
+    assert_eq!(v["origin"]["path"], "before.rs");
+    assert_eq!(v["origin"]["line"], 2);
+    assert_eq!(v["matches"][0]["scope"], "line");
+    let s = &v["matches"][1];
+    assert_eq!(s["scope"], "commit");
+    assert_eq!(s["metadata"]["why"], "Retain history");
+    assert_eq!(s["change"]["changedTests"][0], "tests/real.rs");
+    assert_eq!(
+        s["evidence"][0]["blob"],
+        repo.git(&["rev-parse", "HEAD~1:proof.md"])
+    );
+    assert_eq!(
+        repo.run(&["--why", "after.rs:2"])["matches"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+    assert!(
+        repo.run(&["--why", "after.rs:1"])["matches"]
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
+    assert!(!repo.0.join("forbidden").exists());
+}
+#[test]
+fn graph_and_lookups_keep_stale_edges_out() {
+    let repo = Repo::new();
+    let g = repo.run(&[]);
+    let nodes = g["nodes"].as_object().unwrap();
+    assert!(nodes["spec:stale"].get("implementation").is_none());
+    assert_eq!(g["issues"].as_array().unwrap().len(), 3);
+    for e in g["edges"].as_array().unwrap() {
+        for field in ["source", "target"] {
+            assert!(nodes.contains_key(e[field].as_str().unwrap()))
+        }
+    }
+    assert_eq!(
+        repo.run(&["--query", "checkpoints"])["matches"][0]["source"],
+        "specs/work.arf"
+    );
+    assert_eq!(
+        repo.run(&["--spec", "future"])["matches"][0]["metadata"]["context"]["status"],
+        "planned"
+    );
+}
+
+#[test]
+fn code_server_uses_only_startup_repo() {
+    use std::{io::Write, process::Stdio};
+    let repo = Repo::new();
+    let mut child = Command::new(env!("CARGO_BIN_EXE_cortex-code-mcp"))
+        .arg("--repo")
+        .arg(&repo.0)
+        .env_clear()
+        .env("PATH", std::env::var_os("PATH").unwrap())
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut input = child.stdin.take().unwrap();
+    for (id, name, arguments) in [
+        (1, "code_why", serde_json::json!({"value":"after.rs:3"})),
+        (
+            2,
+            "code_spec",
+            serde_json::json!({"value":"work","repo":".."}),
+        ),
+        (3, "code_search", serde_json::json!({"value":"checkpoints"})),
+        (4, "code_spec", serde_json::json!({"value":"work"})),
+    ] {
+        writeln!(input,"{}",serde_json::json!({"jsonrpc":"2.0","id":id,"method":"tools/call","params":{"name":name,"arguments":arguments}})).unwrap()
+    }
+    drop(input);
+    let output = child.wait_with_output().unwrap();
+    assert!(output.status.success());
+    let replies: Vec<Value> = String::from_utf8(output.stdout)
+        .unwrap()
+        .lines()
+        .map(|s| serde_json::from_str(s).unwrap())
+        .collect();
+    let data = |i: usize| {
+        serde_json::from_str::<Value>(replies[i]["result"]["content"][0]["text"].as_str().unwrap())
+            .unwrap()
+    };
+    assert_eq!(data(0)["matches"][0]["scope"], "line");
+    assert!(replies[1].to_string().contains("invalid_input"));
+    assert_eq!(data(2)["total"], 1);
+    assert_eq!(data(3)["matches"][0]["metadata"]["why"], "Retain history");
+}

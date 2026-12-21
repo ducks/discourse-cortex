@@ -8,6 +8,7 @@ struct Args {
 }
 #[derive(Subcommand)]
 enum Command {
+    Code(cortex::code::Args),
     Meta {
         file: std::path::PathBuf,
         #[arg(long)]
@@ -83,6 +84,9 @@ enum Command {
 }
 fn run() -> Result<Value> {
     let args = Args::parse();
+    if let Command::Code(args) = args.command {
+        return cortex::code::run(args);
+    }
     if let Command::Meta {
         file,
         query,
@@ -104,7 +108,7 @@ fn run() -> Result<Value> {
     }
     let mut f = Forum::connect(Config::env()?)?;
     match args.command {
-        Command::Meta { .. } => unreachable!(),
+        Command::Code(_) | Command::Meta { .. } => unreachable!(),
         Command::Reinforce {
             topic,
             edge,
