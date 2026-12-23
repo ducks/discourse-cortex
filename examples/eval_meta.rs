@@ -26,7 +26,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     for line in input {
         let q = line?;
         let mut result = json!({});
-        for (name, mode) in [("lexical", Mode::Lexical), ("graph", Mode::Graph)] {
+        for (name, mode) in [
+            ("lexical", Mode::Lexical),
+            ("graph", Mode::Graph),
+            ("hybrid", Mode::Hybrid),
+        ] {
             let response = index.read(Some((&q, mode, 5, true)))?;
             let hits = response["hits"].as_array().ok_or("missing hits")?;
             result[name] = Value::Array(

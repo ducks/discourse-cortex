@@ -17,6 +17,8 @@ enum Command {
         file: std::path::PathBuf,
         #[arg(long)]
         query: Option<String>,
+        #[arg(long, value_enum, default_value = "graph", requires = "query")]
+        mode: cortex::activation::Mode,
         #[arg(long, conflicts_with = "query")]
         investigate: bool,
     },
@@ -101,6 +103,7 @@ fn run() -> Result<Value> {
         file,
         query,
         investigate,
+        mode,
     } = args.command
     {
         let bytes = std::fs::read(file).map_err(|_| cortex::Error::Invalid)?;
@@ -111,9 +114,7 @@ fn run() -> Result<Value> {
         return cortex::discovery::project(
             &url::Url::parse("https://meta.discourse.org/").unwrap(),
             topics,
-            query
-                .as_deref()
-                .map(|q| (q, cortex::activation::Mode::Graph, 10, true)),
+            query.as_deref().map(|q| (q, mode, 10, true)),
         );
     }
     let mut f = Forum::connect(Config::env()?)?;

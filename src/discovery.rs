@@ -94,6 +94,7 @@ fn extract(base: &Url, t: &Discussion) -> Signals {
     s
 }
 struct Indexed {
+    document: crate::hybrid::Document,
     topic: Discussion,
     signals: Signals,
     title: BTreeSet<String>,
@@ -105,7 +106,7 @@ impl Indexed {
         let signals = extract(base, &topic);
         let title = rank::words(&topic.title);
         let mut postings = BTreeMap::<String, Vec<usize>>::new();
-        let bodies = topic
+        let bodies: Vec<String> = topic
             .posts
             .iter()
             .enumerate()
@@ -118,6 +119,7 @@ impl Indexed {
             })
             .collect();
         Self {
+            document: crate::hybrid::Document::new(&topic.title, bodies.iter()),
             topic,
             signals,
             title,
@@ -331,12 +333,28 @@ impl Index {
             .iter()
             .map(|e| (e.source, e.target, e.weight))
             .collect();
-        let trace = propagate(&scores, &weighted);
+        let mut hybrid = if matches!(mode, Mode::Hybrid) {
+            crate::hybrid::rank(
+                scores
+                    .keys()
+                    .map(|&id| (id, &self.topics[&id].document))
+                    .collect(),
+                &terms,
+                &weighted,
+            )
+        } else {
+            BTreeMap::new()
+        };
+        let trace = if matches!(mode, Mode::Graph) {
+            propagate(&scores, &weighted)
+        } else {
+            BTreeMap::new()
+        };
         let mut results = vec![];
-        for (id, a) in trace {
-            let lexical = scores[&id];
+        for (id, lexical) in scores {
             let score = match mode {
-                Mode::Graph => a.total(),
+                Mode::Graph => trace.get(&id).map_or(0., |a| a.total()),
+                Mode::Hybrid => hybrid.get(&id).map_or(0., |a| a.0),
                 Mode::Lexical => lexical as f64,
             };
             if score <= 0. {
@@ -347,7 +365,9 @@ impl Index {
             if explain {
                 hit["components"] = json!({"lexical":lexical});
                 if matches!(mode, Mode::Graph) {
-                    hit["components"]["activation"] = json!(a);
+                    hit["components"]["activation"] = json!(trace[&id]);
+                } else if let Some((_, components)) = hybrid.remove(&id) {
+                    hit["components"] = components;
                 }
             }
             results.push((score, hit))

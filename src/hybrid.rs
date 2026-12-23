@@ -1,0 +1,133 @@
+use crate::activation::propagate;
+use serde_json::{Value, json};
+use std::collections::{BTreeMap, BTreeSet};
+
+#[derive(Default)]
+pub(crate) struct Document {
+    terms: BTreeMap<String, usize>,
+    len: usize,
+}
+impl Document {
+    pub fn new(title: &str, bodies: impl Iterator<Item = impl AsRef<str>>) -> Self {
+        let mut d = Self::default();
+        d.add(title, 3);
+        for body in bodies {
+            d.add(body.as_ref(), 1);
+        }
+        d
+    }
+    fn add(&mut self, text: &str, weight: usize) {
+        for word in text
+            .split(|c: char| !c.is_alphanumeric())
+            .filter(|s| !s.is_empty())
+        {
+            *self.terms.entry(word.to_lowercase()).or_default() += weight;
+            self.len += weight;
+        }
+    }
+}
+
+type Scores = BTreeMap<u64, f64>;
+type Edge = (u64, u64, f64);
+fn bm25(docs: &BTreeMap<u64, &Document>, q: &BTreeSet<String>) -> Scores {
+    let n = docs.len() as f64;
+    let avg = docs.values().map(|d| d.len).sum::<usize>() as f64 / n.max(1.);
+    let mut scores: Scores = docs.keys().map(|&id| (id, 0.)).collect();
+    for term in q {
+        let df = docs.values().filter(|d| d.terms.contains_key(term)).count() as f64;
+        let idf = ((n + 1.) / (df + 0.5)).ln();
+        for (&id, d) in docs {
+            if let Some(&freq) = d.terms.get(term) {
+                let tf = freq as f64;
+                *scores.get_mut(&id).unwrap() +=
+                    idf * tf * 2.2 / (tf + 1.2 * (0.25 + 0.75 * d.len as f64 / avg));
+            }
+        }
+    }
+    scores
+}
+fn walk(scores: &Scores, edges: &[Edge]) -> Scores {
+    let total = scores.values().sum::<f64>();
+    let seed: Scores = scores.iter().map(|(&id, v)| (id, v / total)).collect();
+    let mut out = Scores::new();
+    for &(s, _, w) in edges {
+        *out.entry(s).or_default() += w;
+    }
+    let mut state = seed.clone();
+    for _ in 0..40 {
+        let dangling: f64 = state
+            .iter()
+            .filter(|(id, _)| !out.contains_key(id))
+            .map(|(_, p)| p)
+            .sum();
+        let mut next: Scores = seed
+            .iter()
+            .map(|(&id, p)| (id, p * (0.35 + 0.65 * dangling)))
+            .collect();
+        for &(s, t, w) in edges {
+            *next.get_mut(&t).unwrap() += 0.65 * state[&s] * w / out[&s];
+        }
+        let delta: f64 = next.iter().map(|(id, p)| (p - state[id]).abs()).sum();
+        state = next;
+        if delta < 1e-9 {
+            break;
+        }
+    }
+    state
+}
+pub(crate) fn rank(
+    docs: BTreeMap<u64, &Document>,
+    q: &BTreeSet<String>,
+    edges: &[Edge],
+) -> BTreeMap<u64, (f64, Value)> {
+    let scores = bm25(&docs, q);
+    let peak = scores.values().copied().fold(0., f64::max);
+    if peak == 0. {
+        return BTreeMap::new();
+    }
+    let allowed: Vec<_> = edges
+        .iter()
+        .copied()
+        .filter(|(a, b, w)| {
+            docs.contains_key(a) && docs.contains_key(b) && w.is_finite() && *w > 0.
+        })
+        .collect();
+    let page = walk(&scores, &allowed);
+    let max_page = page.values().copied().fold(0., f64::max);
+    let seeds = scores
+        .iter()
+        .map(|(&id, s)| (id, (s / peak * 1_000_000.).round() as usize))
+        .collect();
+    let trace = propagate(&seeds, &allowed);
+    let max_activation = trace.values().map(|a| a.total()).fold(0., f64::max);
+    let mut result = BTreeMap::new();
+    for (id, b) in scores {
+        let bm = b / peak;
+        let activation = trace.get(&id).map_or(0., |a| a.total()) / max_activation;
+        let pagerank = page[&id] / max_page;
+        let score = 0.6 * bm + 0.25 * activation + 0.15 * pagerank;
+        if score > 0. {
+            result.insert(
+                id,
+                (
+                    score,
+                    json!({"bm25":bm,"activation":activation,"pagerank":pagerank}),
+                ),
+            );
+        }
+    }
+    result
+}
+
+#[test]
+fn beyond_two_hops_and_visible_only() {
+    let a = Document::new("seed", std::iter::empty::<&str>());
+    let b = Document::default();
+    let docs = BTreeMap::from([(1, &a), (2, &b), (3, &b), (4, &b)]);
+    let edges = [(1, 2, 1.), (2, 3, 1.), (3, 4, 1.), (2, 99, 9.), (4, 1, 1.)];
+    assert!(rank(docs.clone(), &crate::rank::words("missing"), &edges).is_empty());
+    let r = rank(docs, &crate::rank::words("seed"), &edges);
+    assert_eq!(r.len(), 4);
+    assert_eq!(r[&4].1["activation"], 0.);
+    assert!(r[&4].0 > 0. && r[&1].0 > r[&2].0);
+}

@@ -34,9 +34,52 @@ impl Forum {
             scores.insert(id, rank::score(&terms, &t.title, &text));
             heads.insert(id, (index, text));
         }
+        if matches!(mode, Mode::Hybrid) {
+            let docs: BTreeMap<_, _> = network
+                .nodes
+                .iter()
+                .map(|(&id, t)| {
+                    (
+                        id,
+                        crate::hybrid::Document::new(&t.title, std::iter::once(&heads[&id].1)),
+                    )
+                })
+                .collect();
+            let edges: Vec<_> = network
+                .edges
+                .iter()
+                .map(|e| (e.source, e.target, e.weight))
+                .collect();
+            let ranked = crate::hybrid::rank(
+                docs.iter().map(|(&id, d)| (id, d)).collect(),
+                &terms,
+                &edges,
+            );
+            if !ranked.is_empty() {
+                self.verify_network(&network)?;
+            }
+            return Ok((
+                sorted(
+                    ranked
+                        .into_iter()
+                        .map(|(id, (score, components))| {
+                            let (index, text) = heads.remove(&id).unwrap();
+                            Candidate {
+                                topic: network.nodes[&id].clone(),
+                                score,
+                                components,
+                                index,
+                                text,
+                            }
+                        })
+                        .collect(),
+                ),
+                network.conflict,
+            ));
+        }
         let mut hits = Vec::new();
         let mut activated = match mode {
-            Mode::Lexical => None,
+            Mode::Lexical | Mode::Hybrid => None,
             Mode::Graph => {
                 let edges = network
                     .edges
@@ -71,11 +114,14 @@ impl Forum {
                 text,
             });
         }
-        hits.sort_by(|a, b| {
-            b.score
-                .total_cmp(&a.score)
-                .then(a.topic.id.cmp(&b.topic.id))
-        });
-        Ok((hits, network.conflict))
+        Ok((sorted(hits), network.conflict))
     }
+}
+fn sorted(mut hits: Vec<Candidate>) -> Vec<Candidate> {
+    hits.sort_by(|a, b| {
+        b.score
+            .total_cmp(&a.score)
+            .then(a.topic.id.cmp(&b.topic.id))
+    });
+    hits
 }
