@@ -12,7 +12,7 @@ const report=require("../evidence-private/meta-expanded-report.json");
   await page.goto(pathToFileURL("evidence-private/recall-demo.html").href);
   await page.evaluate(()=>document.fonts.ready);
   const intro=await page.locator(".intro").innerText();
-  assert.match(intro,/headless Discourse.*Hebbian learning.*no editor feedback/);
+  assert.match(intro,/Why Discourse[?].*headless Discourse.*permission.*Hebbian learning.*no editor feedback/s);
   const cards=page.locator("article");
   assert.equal(await cards.last().locator(".match").getAttribute("href"),"https://meta.discourse.org/t/-/167583/1");
   await page.screenshot({path:"evidence-private/recall-demo.png",fullPage:true});

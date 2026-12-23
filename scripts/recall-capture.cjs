@@ -5,7 +5,7 @@ const fs=require("node:fs/promises");
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
  const dir=await fs.mkdtemp("evidence-private/recall-");
- const size={width:1440,height:1040};
+ const size={width:1440,height:1140};
  let file;
  try{
   const page=await browser.newPage({viewport:size,recordVideo:{dir,size}});
@@ -24,7 +24,7 @@ const fs=require("node:fs/promises");
     await page.evaluate(([x,y])=>window.point(x,y),[box.x+box.width*.8,box.y+box.height/2]);
     await wait(700);
   };
-  await wait(12000);
+  await wait(18000);
   for(const name of ["Translation","Graph wins","No answer"]){
     const button=page.getByRole("button",{name,exact:true});
     await point(button);

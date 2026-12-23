@@ -17,7 +17,11 @@ small,.caps,aside,b{font:600 12px/1.4 monospace;letter-spacing:.06em;text-transf
 small{color:#54706a}
 h1{font-size:clamp(28px,3vw,42px);line-height:1.16;letter-spacing:-.045em;margin:0 0 5px}
 section{padding:18px 0 14px}
-.intro{margin:8px 0 14px;color:#344f49;font-size:16px;line-height:1.48;text-wrap:pretty}
+.intro{display:grid;grid-template-columns:1fr 1.25fr;gap:28px;margin:14px 0 18px;color:#344f49;font-size:15px;line-height:1.48;text-wrap:pretty}
+.intro h2{font-size:18px;color:#154c40;letter-spacing:-.025em;margin:0 0 4px}
+.intro p{margin:0}
+.intro>div:first-child{border-left:3px solid #17806a;padding-left:16px}
+@media(max-width:760px){.intro{grid-template-columns:1fr;gap:14px}}
 .intro strong{color:#154c40}
 #expected a{background:#d8f6b8;padding:1px 5px;border-radius:4px}
 #summary{font:750 18px/1.4 Manrope;letter-spacing:-.02em;text-transform:none;color:#152d2a;margin:0 0 3px}
@@ -62,7 +66,12 @@ footer{padding-top:15px;color:#48635e;font-size:13px}
 <main>
 <header><div class="mark"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#143f38"/><path d="M25 10 11 18 25 26" stroke="#d8f6b8" fill="none" stroke-width="2"/><g fill="#d8f6b8"><circle cx="25" cy="10" r="4"/><circle cx="11" cy="18" r="4"/><circle cx="25" cy="26" r="4"/></g></svg>Cortex <span>/ Recall lab</span></div><small id="source"></small></header>
 <section><h1>Which search finds the right discussion?</h1>
-<p class="intro">Cortex uses <strong>headless Discourse</strong> as its memory. Each topic becomes a node in a graph. Links, quotes and shared tags connect the nodes. Starting from keyword matches, Cortex follows those connections to find discussions that use different words. Hybrid combines this spreading activation with BM25 and personalized PageRank. On a live forum, Cortex also uses <strong>Hebbian learning</strong> to strengthen connections when editors confirm topics were useful together. This Meta replay uses no editor feedback.</p>
+<div class="intro">
+<div><h2>Why Discourse?</h2>
+<p>When someone asks why a team changed its deployment process, the answer might be three replies deep in an old thread. Discourse keeps the decision, the debate and later corrections together. With <strong>headless Discourse</strong>, Cortex can search what each reader has permission to see and link straight to the reply that matters.</p></div>
+<div><h2>How does Cortex find it?</h2>
+<p>Each topic is a node. Links, quotes and shared tags connect them. Cortex starts with keyword matches and follows those connections to find topics that use different words. Hybrid combines this spreading activation with BM25 and personalized PageRank. On a live forum, <strong>Hebbian learning</strong> strengthens connections when editors confirm topics were useful together. This Meta replay uses no editor feedback.</p></div>
+</div>
 <nav><button id="prev" aria-label="Previous query">←</button><select id="case" aria-label="Recorded query"></select><button id="next" aria-label="Next query">→</button><small id="count"></small></nav>
 <div id="examples"></div></section>
 <aside aria-live="polite"><p id="summary"></p><div id="expected"></div></aside>
