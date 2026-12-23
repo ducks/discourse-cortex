@@ -1,0 +1,16 @@
+what = "Visualize the same recall as a navigable network"
+why = "A viewer should show the real contributors to a result and let a person inspect the underlying discussion."
+how = "Add web/ SvelteKit static build, Three.js scene and src/viewer.rs loopback server. Serve same-origin read-only graph and recall endpoints with short-lived local authorization. Keep keys server-side. Validate Host and Origin. Use a bounded worker for blocking reads. Color clusters by relation component, animate returned hop traces, provide keyboard list and source links."
+backup = "Disable server and export a local sanitized trace for tests."
+
+[context]
+id = "015-viewer"
+status = "complete"
+commit = "d09b1754eef626c12f565fd7e9a98d516ff687de"
+branch = "feature/015-viewer"
+depends_on = ["010-activation"]
+spec = "docs/protocol.md"
+upstream = "discourse/headless@62ec20c2b9f"
+acceptance = ["Playwright verifies a known chain, exact citation destination, reduced-motion list, no secret in browser and revoked nodes gone on refresh.","No cross-origin access."]
+validation = ["make test-viewer"]
+evidence = ["evidence/015-viewer.md"]

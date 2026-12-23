@@ -1,0 +1,14 @@
+what = "Infer candidate relationships from rare shared terms"
+why = "Connect discussions lacking explicit links or tags."
+how = "Use corpus frequency and bounded pair evidence for hybrid recall."
+backup = "Use the existing lexical mode or restore the preceding branch."
+[context]
+id = "040-term-discovery"
+status = "complete"
+commit = "547b3182baf9278c369bc3fa7415a8edde5d8414"
+branch = "feature/040-term-discovery"
+depends_on = ["039-confirmed-use"]
+spec = "docs/040-term-discovery.md"
+acceptance = ["Explain inferred links and benchmark their effect."]
+validation = ["make lint test", "make eval-meta eval-expanded"]
+evidence = ["evidence/040-term-discovery.md"]

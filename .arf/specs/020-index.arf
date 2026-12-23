@@ -1,0 +1,14 @@
+what = "Reuse discovery signals and term postings across searches"
+why = "Repeated queries currently parse all posts and build the same graph twice in the viewer."
+how = "Refresh an in-memory index from verified snapshots. Rebuild changed topics and share a single read between the graph and hits."
+backup = "Discard the index on failure or identity change. Keep full authenticated reads."
+[context]
+id = "020-index"
+status = "complete"
+commit = "93943f516821b4f050318bbb2e0945791fafefe8"
+branch = "feature/020-index"
+depends_on = ["019-discovery"]
+spec = "docs/discovery.md"
+acceptance = ["Match fresh results after edits and deletions.", "No stale answers after revocation.", "Measure warm versus fresh search."]
+validation = ["make live-index"]
+evidence = ["evidence/020-index.md"]

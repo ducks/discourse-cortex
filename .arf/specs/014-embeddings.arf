@@ -1,0 +1,15 @@
+what = "Test local semantic retrieval as an optional feature"
+why = "Paraphrases may have no lexical seed at all."
+how = "Add feature semantic and src/embedding.rs. Select a licensed local sentence encoder, document model revision, checksum, tokenizer and dimensions. Encode current text only. In memory key vectors by content digest and model revision. Fuse lexical and cosine ranks by reciprocal rank with constant 60. Set similarity cutoff on development cases."
+backup = "Ship without model downloads and leave semantic mode opt-in."
+
+[context]
+id = "014-embeddings"
+status = "planned"
+branch = "feature/014-embeddings"
+depends_on = ["013-evaluation"]
+spec = "docs/protocol.md"
+upstream = "discourse/headless@62ec20c2b9f"
+acceptance = ["Offline inference makes no external calls.","Rebuild reproduces ranking.","Edits refresh vectors.","Missing model reports disabled.","Compare on frozen cases and memory cost."]
+validation = ["make eval-semantic"]
+evidence = ["evidence/014-embeddings.md"]

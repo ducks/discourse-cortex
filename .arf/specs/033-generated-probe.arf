@@ -1,0 +1,14 @@
+what = "Generate and replay a bounded viewer test for active search refresh"
+why = "Manual refresh can discard submitted results while leaving the search box populated."
+how = "Generate an action plan from a scoped review preview, validate the added line and execute only supported browser operations against both builds."
+backup = "Keep the generated plan locally replayable and require a specific browser observation for a failing baseline."
+[context]
+id = "033-generated-probe"
+status = "complete"
+commit = "6cd3dd0243a04623325ecc0899642d30141e2bec"
+branch = "feature/033-generated-probe"
+depends_on = ["032-regression-loop"]
+spec = "docs/code.md"
+acceptance = ["Preserve the submitted query and pending draft.", "Validate plan actions and patch quotes.", "Run the saved test without a model call."]
+validation = ["make compare-refresh", "make lint test"]
+evidence = ["evidence/033-generated-probe.md"]

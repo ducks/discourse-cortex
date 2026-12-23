@@ -1,0 +1,15 @@
+what = "Produce inspectable summaries with evidence"
+why = "Summaries can reintroduce superseded claims if reused without checking sources."
+how = "Add src/reflect.rs and reflect tool. Return an extractive draft with per-line links and current-content digests. For explicit publication use a typed source manifest in remember. Recompute digests on recall, disallow nested summaries and omit a draft on any inaccessible input."
+backup = "Allow preview only if source revalidation cannot be guaranteed."
+
+[context]
+id = "012-reflect"
+status = "planned"
+branch = "feature/012-reflect"
+depends_on = ["008-demo"]
+spec = "docs/protocol.md"
+upstream = "discourse/headless@62ec20c2b9f"
+acceptance = ["Draft creates no post.","Published summary survives restart.","Source edit, deletion or revoked access excludes stale summary and affected citations."]
+validation = ["make live-reflect"]
+evidence = ["evidence/012-reflect.md"]

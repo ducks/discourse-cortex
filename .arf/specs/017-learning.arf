@@ -1,0 +1,15 @@
+what = "Evaluate a learned ranker against fixed propagation"
+why = "A feedback heuristic alone does not demonstrate neural learning."
+how = "Create experiments/ranker with an offline two-layer scorer on lexical, cosine, degree, hop and explicit feedback features. Collect separate consented synthetic training judgments disjoint by topic family from evaluation. Freeze seed, split, preprocessing and artifact metadata. Compare to linear and fixed-weight baselines. Do not train on private forum text."
+backup = "Keep learned ranking experimental if labels are sparse or gains fail the promotion criteria."
+
+[context]
+id = "017-learning"
+status = "planned"
+branch = "feature/017-learning"
+depends_on = ["013-evaluation","014-embeddings"]
+spec = "docs/protocol.md"
+upstream = "discourse/headless@62ec20c2b9f"
+acceptance = ["Training reruns reproduce metrics within documented tolerance.","Held-out topics never train.","Report ablations, cold-start and false-positive rates.","No online mutation of forum facts."]
+validation = ["make eval-ranker"]
+evidence = ["evidence/017-learning.md"]

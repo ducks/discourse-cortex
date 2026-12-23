@@ -1,0 +1,14 @@
+what = "Infer a read-only network from ordinary discussions"
+why = "An existing forum should not require backfilling memory and association markers."
+how = "Project visible native posts into weighted edges with source evidence. Reuse graph scoring. Support a bounded anonymous Meta sample separately from authenticated JSON:API access."
+backup = "Leave curated mode as the default and disallow writes in discovery mode."
+[context]
+id = "019-discovery"
+status = "complete"
+commit = "2bf0c5e5521e9f8e42f4329bcde43a546e3044d7"
+branch = "feature/019-discovery"
+depends_on = ["010-activation"]
+spec = "docs/discovery.md"
+acceptance = ["No manual markers required.", "Only visible endpoints included.", "Expose evidence and distinguish inferred relationships from facts.", "Test real public discussions and private visibility."]
+validation = ["make live-discovery"]
+evidence = ["evidence/019-discovery.md"]

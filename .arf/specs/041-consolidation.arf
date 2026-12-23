@@ -1,0 +1,14 @@
+what = "Consolidate and expire learned associations"
+why = "Limit feedback loops and retire obsolete associations."
+how = "Bound each editor contribution and age evidence by subsequent confirmations."
+backup = "Use the existing lexical mode or restore the preceding branch."
+[context]
+id = "041-consolidation"
+status = "complete"
+commit = "ac33a12f4073c6817639b854a23a65fe2cb8bced"
+branch = "feature/041-consolidation"
+depends_on = ["040-term-discovery"]
+spec = "docs/041-consolidation.md"
+acceptance = ["Check repetition, independent evidence, expiry and correction."]
+validation = ["make lint test", "make live-learning"]
+evidence = ["evidence/041-consolidation.md"]

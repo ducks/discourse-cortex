@@ -1,0 +1,16 @@
+what = "Publish and recognize one durable memory"
+why = "A clean process needs enough information in the forum to rediscover the record."
+how = "Create src/{marker,write}.rs and cortex remember with title, text, source and op flags. Implement exact opener parsing, escaped Markdown and preflight UUID matching. Reread 201 and find opener. Exercise moderation with a queued test user and validation with a short title."
+backup = "Keep inspect working and return outcome_unknown for ambiguous writes."
+
+[context]
+id = "004-memory"
+status = "complete"
+commit = "a97f6915733b1003471b9a623b6ef448f58182f3"
+branch = "feature/004-memory"
+depends_on = ["003-reader"]
+spec = "docs/protocol.md"
+upstream = "discourse/headless@62ec20c2b9f"
+acceptance = ["Restart and repeat identical operation without a second topic.","Changed content conflicts.","Enqueued has no invented URL.","A lost response never triggers a blind second POST."]
+validation = ["make live-remember"]
+evidence = ["evidence/004-memory.md"]

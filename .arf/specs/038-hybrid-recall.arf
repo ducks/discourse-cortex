@@ -1,0 +1,14 @@
+what = "Blend BM25, activation and personalized PageRank"
+why = "Measure relevance beyond exact term overlap and two hops."
+how = "Rank visible topics with lexical seeds and normalized graph signals."
+backup = "Use the existing lexical mode or restore the preceding branch."
+[context]
+id = "038-hybrid-recall"
+status = "complete"
+commit = "b4ac9d7de7d38130080374a7887d8bf048c4e175"
+branch = "feature/038-hybrid-recall"
+depends_on = ["037-incremental-index"]
+spec = "docs/038-hybrid-recall.md"
+acceptance = ["Compare against graph and lexical on both Meta snapshots."]
+validation = ["make lint test", "make eval-meta eval-expanded"]
+evidence = ["evidence/038-hybrid-recall.md"]

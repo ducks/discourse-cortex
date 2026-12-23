@@ -1,0 +1,14 @@
+what = "Compare retrieval and abstention in a portable Meta replay"
+why = "Show real successes and misses and measure when to withhold results."
+how = "Add optional selective recall and export the labeled rankings with direct citations."
+backup = "Keep hybrid and graph unchanged and compare their CLI results."
+[context]
+id = "042-recall-demo"
+status = "complete"
+commit = "8fc5a9750ae6e0f2fd424ff1a9c8a7334d4032da"
+branch = "feature/042-recall-demo"
+depends_on = ["041-consolidation"]
+spec = "docs/042-recall-demo.md"
+acceptance = ["Measure both positive and absent queries.", "Verify desktop and mobile replay against the actual rankings."]
+validation = ["make lint test","make recall-demo"]
+evidence = ["evidence/042-recall-demo.md"]

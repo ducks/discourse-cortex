@@ -35,7 +35,7 @@ for path in sorted(Path(".arf/specs").glob("*.arf")):
     prereqs = ", ".join(d[:3] for d in deps) or "none"
     rows.append(f"| `{ctx['branch']}` | {task['what']} | {prereqs} | `{ctx['validation'][0]}` |")
 
-check(len(specs) >= 18, "Missing ARF specs. Run arf init with the project arf branch available.")
+check(len(specs) >= 18, "Missing ARF specs. Check that .arf/specs is present in your checkout.")
 cases = json.loads(Path("tests/cases.json").read_text())
 check(len({case["id"] for case in cases}) == len(cases) >= 13, "Duplicate or missing cases")
 for case in cases:

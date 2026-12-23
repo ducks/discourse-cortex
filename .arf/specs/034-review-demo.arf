@@ -1,0 +1,14 @@
+what = "Show the generated refresh test in a portable side-by-side replay"
+why = "Viewers should see the actual browser result and trace the test to the change and historical examples."
+how = "Capture both pinned viewer versions at three Playwright steps. Package a local HTML file with screenshots, request outcomes and the generated test."
+backup = "Keep the full review and credentials private and verify the replay offline."
+[context]
+id = "034-review-demo"
+status = "complete"
+commit = "7a174206f1c2dafdbe1ba1c50ce8a4fca800417f"
+branch = "feature/034-review-demo"
+depends_on = ["033-generated-probe"]
+spec = "docs/code.md"
+acceptance = ["Compare the two pinned viewers.", "Support offline playback, mobile layouts, evidence and full-size screenshots."]
+validation = ["make review-demo"]
+evidence = ["evidence/034-review-demo.md"]

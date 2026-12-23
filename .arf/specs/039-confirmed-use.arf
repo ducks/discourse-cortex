@@ -1,0 +1,14 @@
+what = "Learn associations from confirmed useful sets"
+why = "Learn from human selections without training on impressions."
+how = "Store trusted confirmations as replies and derive links only between visible memories."
+backup = "Use the existing lexical mode or restore the preceding branch."
+[context]
+id = "039-confirmed-use"
+status = "complete"
+commit = "d264f1842eea0390979acff68e801dbe7fd932d9"
+branch = "feature/039-confirmed-use"
+depends_on = ["038-hybrid-recall"]
+spec = "docs/039-confirmed-use.md"
+acceptance = ["Check replay, visibility and zero learning from queries alone."]
+validation = ["make lint test", "make live-learning"]
+evidence = ["evidence/039-confirmed-use.md"]

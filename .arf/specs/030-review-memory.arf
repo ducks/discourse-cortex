@@ -1,0 +1,14 @@
+what = "Save human review verdicts in Discourse and recall them by project and path"
+why = "A later reviewer should see why earlier findings were accepted or rejected."
+how = "Draft from an explicit report path and reviewer text. Reuse the trusted memory writer and resolve visible decisions on request."
+backup = "Default to a local draft. Keep private decisions out of the model input."
+[context]
+id = "030-review-memory"
+status = "complete"
+commit = "142c7665e76e28ed68bb1e70464c303c3450ebed"
+branch = "feature/030-review-memory"
+depends_on = ["029-diff-review"]
+spec = "docs/code.md"
+acceptance = ["Do not publish patch or prompt data automatically.", "Verify replay, conflict, trusted readback and scope on a disposable forum."]
+validation = ["make lint test", "make live-review_memory"]
+evidence = ["evidence/030-review-memory.md"]
