@@ -65,6 +65,12 @@ fn refresh_reuses_unchanged_topics_and_drops_stale_content() {
     let a = topic(1, r#"<p>Launch <a href="/t/2">details</a></p>"#);
     let b = topic(2, "<p>Helsinki</p>");
     let edited = topic(2, "<p>Oslo</p>");
+    let mut tagged: Vec<_> = (3..=8).map(|i| topic(i, "<p>Oslo</p>")).collect();
+    for item in &mut tagged {
+        item["tags"] = json!(["shared"]);
+    }
+    let all = json!(tagged);
+    tagged[1]["tags"] = json!(["elsewhere"]);
     for (data, changed) in [
         (json!([a, b]), 2),
         (json!([b, a]), 0),
@@ -72,6 +78,9 @@ fn refresh_reuses_unchanged_topics_and_drops_stale_content() {
         (json!([a]), 0),
         (json!([]), 0),
         (json!([b]), 1),
+        (all, 6),
+        (json!(tagged), 1),
+        (json!(&tagged[1..]), 0),
     ] {
         let topics: Vec<cortex::discovery::Discussion> = serde_json::from_value(data).unwrap();
         assert_eq!(index.refresh(topics.clone()).unwrap(), changed);

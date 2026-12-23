@@ -45,3 +45,4 @@ Each row is a separate branch. Run `arf spec show 001-workspace` for the first t
 | `feature/034-review-demo` | Show the generated refresh test in a portable side-by-side replay | 033 | `make review-demo` |
 | `feature/035-society` | Run a matched repeated prisoner's dilemma with four kinds of memory | 034 | `make lint test` |
 | `feature/036-cross-category` | Recall trusted memories across explicitly selected Discourse categories | 035 | `make lint test` |
+| `feature/037-incremental-index` | Refresh only affected discovery graph rows | 036 | `make lint test` |
