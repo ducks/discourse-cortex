@@ -31,7 +31,7 @@ impl Network {
     }
     pub(crate) fn learned(&self, editors: &[u64]) -> Result<Vec<Learned>> {
         let heads = self.heads(editors)?;
-        let mut evidence = BTreeMap::<(u64, u64), Vec<u64>>::new();
+        let mut events = vec![];
         for t in self.nodes.values() {
             for p in &t.posts[1..] {
                 if p.user_id <= 0 || !editors.contains(&(p.user_id as u64)) {
@@ -41,24 +41,10 @@ impl Network {
                 if !set.iter().all(|(id, head)| heads.get(id) == Some(head)) {
                     continue;
                 }
-                for &(a, _) in &set {
-                    for &(b, _) in &set {
-                        if a != b {
-                            evidence.entry((a, b)).or_default().push(p.id);
-                        }
-                    }
-                }
+                events.push((p.id, p.user_id, set.into_iter().map(|(id, _)| id).collect()));
             }
         }
-        Ok(evidence
-            .into_iter()
-            .map(|((source, target), posts)| Learned {
-                source,
-                target,
-                weight: 0.2 * posts.len().min(3) as f64,
-                posts,
-            })
-            .collect())
+        Ok(consolidate(events))
     }
 }
 
@@ -121,4 +107,50 @@ impl Forum {
             .ok_or_else(unknown)?;
         Ok(self.receipt(p, op))
     }
+}
+// Count visible confirmations, not post IDs. Gaps could reflect private traffic.
+fn consolidate(mut events: Vec<(u64, i64, Vec<u64>)>) -> Vec<Learned> {
+    events.sort_unstable_by_key(|e| std::cmp::Reverse(e.0));
+    let mut seen = BTreeSet::new();
+    let mut pairs = BTreeMap::<(u64, u64), Learned>::new();
+    for (age, (post, editor, ids)) in events.into_iter().take(64).enumerate() {
+        for &source in &ids {
+            for &target in &ids {
+                if source == target || !seen.insert((source, target, editor)) {
+                    continue;
+                }
+                let link = pairs.entry((source, target)).or_insert_with(|| Learned {
+                    source,
+                    target,
+                    weight: 0.,
+                    posts: vec![],
+                });
+                if link.posts.len() < 3 {
+                    link.posts.push(post);
+                    link.weight += 0.2 * 0.5f64.powf(age as f64 / 16.);
+                }
+            }
+        }
+    }
+    pairs.into_values().collect()
+}
+
+#[test]
+fn repeated_use_is_capped_and_old_evidence_expires() {
+    let mut events = vec![(1, 9, vec![1, 2]), (2, 9, vec![1, 2])];
+    let repeated = consolidate(events.clone());
+    assert_eq!(repeated.len(), 2);
+    assert_eq!(repeated[0].posts, vec![2]);
+    assert_eq!(repeated[0].weight, 0.2);
+    events.push((3, 10, vec![1, 2]));
+    let strong = consolidate(events.clone())[0].weight;
+    assert!(strong > 0.2 && strong < 0.4);
+    events.extend((4..20).map(|n| (n, 9, vec![3, n])));
+    assert!((consolidate(events.clone())[0].weight - strong / 2.).abs() < 1e-9);
+    events.extend((20..68).map(|n| (n, 9, vec![3, n])));
+    assert!(
+        consolidate(events)
+            .iter()
+            .all(|e| e.source != 1 && e.target != 1)
+    );
 }

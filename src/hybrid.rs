@@ -100,6 +100,17 @@ pub(crate) fn rank(
         vec![]
     };
     allowed.extend(suggestions.iter().map(|e| (e.source, e.target, e.weight)));
+    // Keep residual mass at the source so one weak neighbor cannot receive a full vote.
+    let mut outgoing = Scores::new();
+    for &(source, _, weight) in &allowed {
+        *outgoing.entry(source).or_default() += weight;
+    }
+    allowed.extend(
+        outgoing
+            .into_iter()
+            .filter(|(_, w)| *w < 1.)
+            .map(|(id, w)| (id, id, 1. - w)),
+    );
     let page = walk(&scores, &allowed);
     let max_page = page.values().copied().fold(0., f64::max);
     let seeds = scores
@@ -137,6 +148,16 @@ fn beyond_two_hops_and_visible_only() {
     let docs = BTreeMap::from([(1, &a), (2, &b), (3, &b), (4, &b)]);
     let edges = [(1, 2, 1.), (2, 3, 1.), (3, 4, 1.), (2, 99, 9.), (4, 1, 1.)];
     assert!(rank(docs.clone(), &crate::rank::words("missing"), &edges, false).is_empty());
+    let score = |w| {
+        rank(
+            docs.clone(),
+            &crate::rank::words("seed"),
+            &[(1, 2, w)],
+            false,
+        )[&2]
+            .0
+    };
+    assert!(score(0.1) < score(0.2) && score(0.2) < score(1.));
     let r = rank(docs, &crate::rank::words("seed"), &edges, false);
     assert_eq!(r.len(), 4);
     assert_eq!(r[&4].1["activation"], 0.);

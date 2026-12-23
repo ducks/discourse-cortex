@@ -147,6 +147,10 @@ def learning():
     assert [h["topicId"] for h in result]==[a,b]
     assert result[1]["components"]["learned"][0]["posts"]==[receipt["postId"]]
     assert not call("graph",config=cfg)["edges"]
+    repeat=call("useful",a,b,"--op",uuid.uuid4(),config=cfg)
+    latest=hits()[1]
+    assert latest["components"]["learned"][0]["posts"]==[repeat["postId"]]
+    assert latest["score"]==result[1]["score"]
     assert len(hits(editor))==1
     call("correct","--topic",a,"--base",1,"--text","Changed launch plan","--op",uuid.uuid4(),config=cfg)
     assert len(hits())==1

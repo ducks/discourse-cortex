@@ -49,3 +49,4 @@ Each row is a separate branch. Run `arf spec show 001-workspace` for the first t
 | `feature/038-hybrid-recall` | Blend BM25, activation and personalized PageRank | 037 | `make lint test` |
 | `feature/039-confirmed-use` | Learn associations from confirmed useful sets | 038 | `make lint test` |
 | `feature/040-term-discovery` | Infer candidate relationships from rare shared terms | 039 | `make lint test` |
+| `feature/041-consolidation` | Consolidate and expire learned associations | 040 | `make lint test` |

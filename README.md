@@ -10,6 +10,22 @@ Rust CLI and stdio MCP server for a human-editable memory category on headless D
 
 For an existing forum, [discovery mode](docs/discovery.md) builds a read-only graph directly from ordinary discussions. It requires no Cortex markers or editor list.
 
+Try [hybrid recall](docs/038-hybrid-recall.md) with a saved Meta snapshot or the configured forum.
+
+    cortex meta evidence-private/meta-expanded.json --query "collaboratively edit a post" --mode hybrid
+    cortex recall "collaboratively edit a post" --mode hybrid --explain
+
+The snapshot is local and excluded from Git. The CLI and MCP recall also accept
+[explore](docs/040-term-discovery.md) for automatic suggestions. Lexical remains
+the default for recall. Discovery [refreshes affected graph rows](docs/037-incremental-index.md)
+after verifying the viewer's snapshot.
+
+In trusted write mode the CLI can [confirm useful results](docs/039-confirmed-use.md).
+For example, `cortex useful 101 202 --op UUID` publishes both topic and head
+post IDs in a reply on 101. Use a fresh canonical UUID and choose topics
+whose identifiers can be shared with that audience. [Learned weights](docs/041-consolidation.md)
+fade with later confirmations. Search alone writes nothing.
+
 [Explore code history](docs/code.md) to trace a committed line back to ARF specs, reasoning records, dependencies, changed tests and supporting evidence.
 
 [Review tracked changes](docs/code.md#review-tracked-changes) with `cortex review --diff`. The default report stays local.
