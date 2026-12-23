@@ -7,17 +7,19 @@
 @font-face{font-family:Manrope;src:url(data:font/woff2;base64,FONT_DATA)}
 *{box-sizing:border-box}
 body{margin:0;background:#f3f4ef;color:#152d2a;font:550 16px Manrope, sans-serif}
-main{max-width:1180px;margin:auto;padding:25px 32px}
+main{max-width:1180px;margin:auto;padding:16px 32px}
 header,nav,.between,.row,.mark,footer{display:flex;align-items:center;gap:12px}
 header,.between,footer{justify-content:space-between}
-header{padding-bottom:20px;border-bottom:1px solid #c9d1c9}
+header{padding-bottom:12px;border-bottom:1px solid #c9d1c9}
 .mark{font-size:21px;letter-spacing:-.8px;font-weight:850}
 .mark span{color:#677673;font-weight:550}
 small,.caps,aside,b{font:600 12px/1.4 monospace;letter-spacing:.06em;text-transform:uppercase}
 small{color:#54706a}
 h1{font-size:clamp(28px,3vw,42px);line-height:1.16;letter-spacing:-.045em;margin:0 0 5px}
 section{padding:18px 0 14px}
-.intro{margin:0 0 14px;color:#415d55}
+.intro{margin:8px 0 14px;color:#344f49;font-size:16px;line-height:1.48;text-wrap:pretty}
+.intro strong{color:#154c40}
+#expected a{background:#d8f6b8;padding:1px 5px;border-radius:4px}
 #summary{font:750 18px/1.4 Manrope;letter-spacing:-.02em;text-transform:none;color:#152d2a;margin:0 0 3px}
 #benchmark{margin-top:20px;border-top:1px solid #bdcbc2;padding:14px 0 0}
 #benchmark h2{font-size:19px;letter-spacing:-.035em;margin:0}
@@ -60,7 +62,7 @@ footer{padding-top:15px;color:#48635e;font-size:13px}
 <main>
 <header><div class="mark"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#143f38"/><path d="M25 10 11 18 25 26" stroke="#d8f6b8" fill="none" stroke-width="2"/><g fill="#d8f6b8"><circle cx="25" cy="10" r="4"/><circle cx="11" cy="18" r="4"/><circle cx="25" cy="26" r="4"/></g></svg>Cortex <span>/ Recall lab</span></div><small id="source"></small></header>
 <section><h1>Which search finds the right discussion?</h1>
-<p class="intro">Compare how two methods rank the same Discourse topics. Green marks the discussion we expected to find.</p>
+<p class="intro">Cortex uses <strong>headless Discourse</strong> as its memory. Each topic becomes a node in a graph. Links, quotes and shared tags connect the nodes. Starting from keyword matches, Cortex follows those connections to find discussions that use different words. Hybrid combines this spreading activation with BM25 and personalized PageRank. On a live forum, Cortex also uses <strong>Hebbian learning</strong> to strengthen connections when editors confirm topics were useful together. This Meta replay uses no editor feedback.</p>
 <nav><button id="prev" aria-label="Previous query">←</button><select id="case" aria-label="Recorded query"></select><button id="next" aria-label="Next query">→</button><small id="count"></small></nav>
 <div id="examples"></div></section>
 <aside aria-live="polite"><p id="summary"></p><div id="expected"></div></aside>
@@ -118,7 +120,7 @@ function render(){
  document.querySelectorAll('#examples button').forEach((b,k)=>b.setAttribute('aria-pressed',String(examples[k][1]===c.query)));
  const expected=document.querySelector('#expected');
  document.querySelector('#summary').textContent=describe(c);
- expected.textContent=c.expected?'Target topic':'';
+ expected.textContent=c.expected?'Target topic · highlighted in green':'';
  document.querySelector('#totals').replaceChildren();
  if(c.expected)expected.append(cite(c.expected,1,data.titles[c.expected]));
  document.querySelectorAll('article').forEach((card,k)=>{

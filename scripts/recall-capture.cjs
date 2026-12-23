@@ -5,7 +5,7 @@ const fs=require("node:fs/promises");
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
  const dir=await fs.mkdtemp("evidence-private/recall-");
- const size={width:1440,height:960};
+ const size={width:1440,height:1040};
  let file;
  try{
   const page=await browser.newPage({viewport:size,recordVideo:{dir,size}});
@@ -13,7 +13,7 @@ const fs=require("node:fs/promises");
   await page.evaluate(async()=>{
     await document.fonts.ready;
     const cursor=document.createElement("div");
-    cursor.style.cssText="position:fixed;pointer-events:none;top:0;left:0;width:22px;height:22px;background:#ffb33b;border-radius:50%;border:3px solid #15372f;box-shadow:0 0 0 6px #ffb33b44;transform:translate(1040px,442px);transition:transform .56s ease-in-out";
+    cursor.style.cssText="position:fixed;pointer-events:none;top:0;left:0;width:22px;height:22px;background:#ffb33b;border-radius:50%;border:3px solid #15372f;box-shadow:0 0 0 6px #ffb33b44;transform:translate(1170px,520px);transition:transform .56s ease-in-out";
     document.body.append(cursor);
     window.point=(x,y)=>cursor.style.transform="translate("+(x-11)+"px,"+(y-11)+"px)";
     document.addEventListener("click",()=>cursor.animate([{boxShadow:"0 0 0 20px #ffb33baa"},{boxShadow:"0 0 0 5px #ffb33b44"}],400));
@@ -24,7 +24,7 @@ const fs=require("node:fs/promises");
     await page.evaluate(([x,y])=>window.point(x,y),[box.x+box.width*.8,box.y+box.height/2]);
     await wait(700);
   };
-  await wait(4000);
+  await wait(12000);
   for(const name of ["Translation","Graph wins","No answer"]){
     const button=page.getByRole("button",{name,exact:true});
     await point(button);
