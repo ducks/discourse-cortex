@@ -36,7 +36,7 @@ The CLI also offers list, inspect, resolve, remember and correct. Use --help for
 
 ## Limits
 
-One identity and category per process. A full read is bounded to 50 topics, 200 posts per topic, 8 MiB of JSON and 30 seconds. Repeated scans can hit server rate limits. A conflicted thread is excluded and the response status reports conflict. A removed correction may expose a previous assertion again. Only the original author ID is visible on edits. Trust the forum's editing policy.
+One identity and one primary category per process. Set CORTEX_RELATED_CATEGORY_IDS for [cross-category memory](docs/cross-category.md). A full read is bounded to 50 topics, 200 posts per topic, 8 MiB of JSON and 30 seconds. Repeated scans can hit server rate limits. A conflicted thread is excluded and the response status reports conflict. A removed correction may expose a previous assertion again. Only the original author ID is visible on edits. Trust the forum's editing policy.
 
 ## Evidence and next steps
 
@@ -54,7 +54,7 @@ Run `nix-shell --run 'make lint test'` with the ARF worktree mounted. ARF specs 
     cortex associate --topic 41 --target 52 --relation depends_on --op 380d7da1-55a3-4518-9f46-2e0cd3db3d01
     cortex graph
 
-Use topic IDs for two visible memories in the configured category. Relations are related, cites and depends_on. An explicit association is a visible reply on the source topic. People who can read the source can read the target ID in that reply even if access later changes. The graph omits unavailable targets and their edges. Repeated links use the earliest trusted visible reply as the anchor. Cycles are allowed. Run make live-links with the disposable fixture to test against real posts.
+Use two visible memory topics with the source in the primary category. Relations are related, cites and depends_on. An explicit association is a visible reply on the source topic. People who can read the source can read the target ID in that reply even if access later changes. The graph omits unavailable targets and their edges. Repeated links use the earliest trusted visible reply as the anchor. Cycles are allowed. Run make live-links with the disposable fixture to test against real posts.
 
 ## Two-hop recall
 

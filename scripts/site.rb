@@ -16,6 +16,18 @@ when "native-edit", "native-move", "native-delete"
   else
     topic.trash!(system)
   end
+when "cross"
+  data = JSON.parse(File.read(path))
+  private_group = Group.find_or_create_by!(name: "cortexlinkwriters")
+  writer = User.find(data.fetch("writer").fetch("id"))
+  private_group.add(writer) unless private_group.users.exists?(writer.id)
+  {"cross_source" => group, "cross_target" => private_group}.each do |key, audience|
+    category = Category.new(name: "Cross #{SecureRandom.hex(5)}", user: system)
+    category.set_permissions(audience => :full)
+    category.save!
+    data[key] = category.id
+  end
+  File.write(path, data.to_json)
 when "discovery"
   data = JSON.parse(File.read(path))
   category = Category.new(name: "Discovery #{SecureRandom.hex(4)}", user: system)

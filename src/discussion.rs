@@ -27,6 +27,8 @@ pub struct Post {
 }
 #[derive(Debug, Serialize, PartialEq, Clone)]
 pub struct Topic {
+    #[serde(skip)]
+    pub category_id: u64,
     pub id: u64,
     pub title: String,
     pub reply: bool,
@@ -50,21 +52,24 @@ fn add(posts: &mut BTreeMap<u64, Post>, v: &Value, topic: u64) -> Result<()> {
 }
 impl Forum {
     pub fn topic(&mut self, topic: u64) -> Result<Topic> {
-        let mut data = self.raw_topic(topic)?;
+        self.topic_in(topic, self.cfg.category)
+    }
+    pub(crate) fn topic_in(&mut self, topic: u64, category: u64) -> Result<Topic> {
+        let mut data = self.raw_topic_in(topic, category)?;
         for post in &mut data.posts {
             post.paragraphs = html::paragraphs(&post.cooked);
         }
         Ok(data)
     }
     pub(crate) fn raw_topic(&mut self, topic: u64) -> Result<Topic> {
+        self.raw_topic_in(topic, self.cfg.category)
+    }
+    fn raw_topic_in(&mut self, topic: u64, category: u64) -> Result<Topic> {
         let page = self.get(&format!("api/discussions/{topic}?include=posts"))?;
         self.cursor.topic(topic, &page["meta"]["messageBusLastId"]);
         let data = &page["data"];
         let attrs = &data["attributes"];
-        if id(data)? != topic
-            || data["type"] != "discussions"
-            || attrs["categoryId"] != self.cfg.category
-        {
+        if id(data)? != topic || data["type"] != "discussions" || attrs["categoryId"] != category {
             return Err(Error::Denied);
         }
         let mut posts = BTreeMap::new();
@@ -89,6 +94,7 @@ impl Forum {
             return Err(Error::Incomplete);
         }
         Ok(Topic {
+            category_id: category,
             id: topic,
             title: attrs["title"].as_str().ok_or(Error::Incomplete)?.into(),
             reply: attrs["canReply"] == true,

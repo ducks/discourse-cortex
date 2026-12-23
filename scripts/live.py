@@ -127,6 +127,47 @@ def recall():
     print("Fresh citation, UTF-8, old text, unrelated, deletion, move, revoke and restore passed")
 def mcp():
     subprocess.run(["cargo","test","--locked","--test","mcp","--","--ignored"],check=True,env=dict(os.environ)|env())
+def cross():
+    fixture("cross")
+    site.update(json.loads((root/"evidence-private/site.json").read_text()))
+    primary=env(category="cross_source",write=True)
+    related={"CORTEX_RELATED_CATEGORY_IDS":str(site["cross_target"])}
+    writer=primary|related
+    editor=env("editor",category="cross_source",write=True)|related
+    suffix=str(site["cross_source"])
+    a=call(*memory("Zephyr launch "+suffix,"Release review "+suffix),config=writer)["topicId"]
+    b=call(*memory("Hosting location "+suffix,"Helsinki cluster "+suffix),
+           config=env(category="cross_target",write=True))["topicId"]
+    def link(src,dst):
+        return ["associate","--topic",src,"--target",dst,"--relation","cites","--op",uuid.uuid4()]
+    def hits(cfg):
+        return call("recall","Zephyr","--mode","graph","--explain",config=cfg)["hits"]
+    assert [h["topicId"] for h in hits(writer)]==[a]
+    args=link(a,b)
+    call(*args,config=primary,error="access_denied")
+    call(*link(b,a),config=writer,error="access_denied")
+    call("correct","--topic",b,"--base",1,"--text","Forbidden correction","--op",uuid.uuid4(),
+         config=writer,error="access_denied")
+    receipt=call(*args,config=writer)
+    assert call(*args,config=writer)==receipt
+    graph=call("graph",config=writer)
+    assert {n["topicId"]:n["categoryId"] for n in graph["nodes"]}=={a:site["cross_source"],b:site["cross_target"]}
+    assert [(e["source"],e["target"]) for e in graph["edges"]]==[(a,b)]
+    result=hits(writer)
+    assert [h["topicId"] for h in result]==[a,b]
+    assert result[1]["components"]["lexical"]==0 and "Helsinki" in result[1]["excerpt"]
+    assert call("recall","Helsinki",config=writer)["hits"][0]["categoryId"]==site["cross_target"]
+    assert "categoryId" not in hits(primary)[0]
+    for cfg in [primary,editor]:
+        visible=call("graph",config=cfg)
+        assert not visible["edges"] and [n["topicId"] for n in visible["nodes"]]==[a]
+        assert [h["topicId"] for h in hits(cfg)]==[a]
+        assert not call("recall","Helsinki",config=cfg)["hits"]
+    call(*link(a,b),config=editor,error="access_denied")
+    call("reinforce","--topic",b,"--edge",2,"--delta",1,"--op",uuid.uuid4(),
+         config=writer,error="access_denied")
+    print("Verified cross-category activation, provenance, replay, primary writes and restricted visibility")
+
 def links():
     fixture("links")
     site.update(json.loads((root/"evidence-private/site.json").read_text()))

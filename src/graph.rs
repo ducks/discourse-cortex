@@ -100,14 +100,14 @@ impl Network {
 impl Forum {
     pub fn network(&mut self) -> Result<Network> {
         let mut topics = vec![];
-        for id in self.ids(50)? {
-            topics.push(self.topic(id)?)
+        for (id, category) in self.memory_ids()? {
+            topics.push(self.topic_in(id, category)?)
         }
         Network::build(topics, &self.cfg.editors)
     }
     pub fn verify_network(&mut self, net: &Network) -> Result<()> {
         for (&id, t) in &net.nodes {
-            if self.topic(id)? != *t {
+            if self.topic_in(id, t.category_id)? != *t {
                 return Err(Error::Changed);
             }
         }
@@ -122,9 +122,18 @@ impl Forum {
         }
         let net = self.network()?;
         self.verify_network(&net)?;
-        Ok(
-            json!({"nodes":net.nodes.values().map(|t|json!({"topicId":t.id,"title":t.title})).collect::<Vec<_>>(),"edges":net.edges}),
-        )
+        let nodes = net
+            .nodes
+            .values()
+            .map(|t| {
+                let mut node = json!({"topicId":t.id,"title":t.title});
+                if !self.cfg.related_categories.is_empty() {
+                    node["categoryId"] = json!(t.category_id);
+                }
+                node
+            })
+            .collect::<Vec<_>>();
+        Ok(json!({"nodes":nodes,"edges":net.edges}))
     }
     pub fn associate(
         &mut self,
@@ -138,12 +147,13 @@ impl Forum {
         if source == 0 || target == 0 || source == target {
             return Err(Error::Invalid);
         }
-        let ids = self.ids(50)?;
-        if !ids.contains(&source) || !ids.contains(&target) {
+        let ids = self.memory_ids()?;
+        let category = *ids.get(&target).ok_or(Error::Denied)?;
+        if ids.get(&source) != Some(&self.cfg.category) {
             return Err(Error::Denied);
         }
-        for id in ids {
-            for p in self.topic(id)?.posts {
+        for (id, origin) in ids {
+            for p in self.topic_in(id, origin)?.posts {
                 if p.user_id == self.viewer as i64
                     && p.paragraphs
                         .iter()
@@ -154,7 +164,7 @@ impl Forum {
                 }
             }
         }
-        let dest = self.topic(target)?;
+        let dest = self.topic_in(target, category)?;
         fold(&dest, &self.cfg.editors)?.ok_or(Error::Invalid)?;
         let t = self.topic(source)?;
         let (head, _) = fold(&t, &self.cfg.editors)?.ok_or(Error::Invalid)?;
@@ -211,6 +221,7 @@ mod tests {
             cooked: String::new(),
         };
         let topic = |id| Topic {
+            category_id: 1,
             id,
             title: "Subject".into(),
             reply: true,

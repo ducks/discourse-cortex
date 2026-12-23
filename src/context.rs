@@ -43,7 +43,7 @@ impl Forum {
         for item in items.iter().take(limit) {
             let tid = item.topic.id;
             if matches!(mode, Mode::Lexical) {
-                match self.topic(tid) {
+                match self.topic_in(tid, item.topic.category_id) {
                     Ok(t) if t == item.topic => (),
                     Ok(_) | Err(Error::Denied) => return Err(Error::Changed),
                     Err(e) => return Err(e),
@@ -57,6 +57,9 @@ impl Forum {
             }
             budget -= excerpt.len();
             let mut hit = json!({"topicId":tid,"postId":post.id,"postNumber":post.post_number,"authorId":post.user_id,"url":self.link(tid,post.post_number),"excerpt":excerpt,"score":item.score});
+            if !self.cfg.related_categories.is_empty() {
+                hit["categoryId"] = json!(item.topic.category_id);
+            }
             if explain {
                 hit["components"] = item.components.clone()
             }

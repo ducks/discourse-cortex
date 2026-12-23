@@ -4,6 +4,7 @@ use url::Url;
 pub struct Config {
     pub base: Url,
     pub category: u64,
+    pub related_categories: Vec<u64>,
     pub username: String,
     key: String,
     pub editors: Vec<u64>,
@@ -54,10 +55,26 @@ impl Config {
             Some("1") => true,
             _ => return Err(Error::Config),
         };
+        let category = number(&required("CORTEX_CATEGORY_ID")?)?;
+        let mut related_categories = Vec::new();
+        if let Some(ids) = get("CORTEX_RELATED_CATEGORY_IDS") {
+            for value in ids.split(',') {
+                let id = number(value)?;
+                if discover
+                    || id == category
+                    || related_categories.contains(&id)
+                    || related_categories.len() >= 15
+                {
+                    return Err(Error::Config);
+                }
+                related_categories.push(id);
+            }
+        }
         Ok(Self {
             discover,
             base,
-            category: number(&required("CORTEX_CATEGORY_ID")?)?,
+            category,
+            related_categories,
             username: required("CORTEX_API_USERNAME")?,
             key: required("CORTEX_API_KEY")?,
             editors: if discover {

@@ -126,6 +126,7 @@ fn quarantine() {
     );
     let reply = "<p>Cortex v1 correct base=1</p><p>replacement</p>";
     let mut t = Topic {
+        category_id: 1,
         id: 42,
         reply: true,
         title: String::new(),
