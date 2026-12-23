@@ -1,5 +1,7 @@
 # Discourse Cortex
 
+[Compare five recall methods](docs/042-recall-demo.md) in an offline replay of 28 Meta queries.
+
 [Explore Common Ground](docs/society.md), a four-way experiment in cooperation with a live Discourse ledger and offline replay.
 
 [Run the cross-project demo](film/code-demo.md) to trace a single Rust line to a test in another repository.

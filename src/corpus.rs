@@ -32,7 +32,7 @@ impl Forum {
                 .iter()
                 .position(|item| item.id == p.id)
                 .ok_or(Error::Incomplete)?;
-            if matches!(mode, Mode::Hybrid | Mode::Explore) {
+            if matches!(mode, Mode::Hybrid | Mode::Explore | Mode::Selective) {
                 docs.insert(
                     id,
                     crate::hybrid::Document::new(&t.title, std::iter::once(&text)),
@@ -62,14 +62,14 @@ impl Forum {
                     )
                 })
                 .collect(),
-            Mode::Hybrid | Mode::Explore => {
+            Mode::Hybrid | Mode::Explore | Mode::Selective => {
                 let learned = network.learned(&self.cfg.editors)?;
                 edges.extend(learned.iter().map(|e| (e.source, e.target, e.weight)));
                 let mut ranked = crate::hybrid::rank(
                     docs.iter().map(|(&id, d)| (id, d)).collect(),
                     &terms,
                     &edges,
-                    matches!(mode, Mode::Explore),
+                    mode,
                 );
                 for (&id, (_, components)) in &mut ranked {
                     components["learned"] = json!(

@@ -92,3 +92,8 @@ society-forum: society-batches
 society-live: society-batches
 	node web/society/build.mjs --live
 	python3 scripts/society.py --live
+
+.PHONY: recall-demo
+recall-demo: eval-expanded
+	python3 scripts/recall_demo.py
+	node scripts/test-recall-demo.cjs
