@@ -63,7 +63,7 @@ One identity and one primary category per process. Set CORTEX_RELATED_CATEGORY_I
 - [Implementation order](docs/plan.md) lists branch dependencies and validation commands.
 - [Osmosis follow-up](docs/osmosis.md) sketches the read-only integration.
 
-Run `nix-shell --run 'make lint test'` with the ARF worktree mounted. ARF specs live on the separate arf branch. Transfer both branches, run `arf init` after cloning and use `arf spec list` or `arf spec show 008-demo`. The live MCP test is opt-in and runs via make live-mcp. Offline checks require no forum.
+Run `nix-shell --run 'make lint test'` after cloning. [ARF specs](.arf/specs/) are tracked in this repository. To browse them, use `arf spec list` or `arf spec show 008-demo`. The live MCP test is opt-in and runs via make live-mcp. Offline checks require no forum.
 
 ## Associations
 

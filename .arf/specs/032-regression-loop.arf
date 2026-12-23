@@ -1,0 +1,14 @@
+what = "Replay a dropped notification and verify the resulting review feedback"
+why = "A harness failure should never reward a precedent. A reproducible behavioral difference can exercise the entire feedback path."
+how = "Run the same Chromium probe against an isolated mutation and the original viewer. Check the graph or search request, publish a synthetic verdict on the disposable forum and read the changed score."
+backup = "Keep the viewer checkout unchanged and stop on inconclusive tests."
+[context]
+id = "032-regression-loop"
+status = "complete"
+commit = "5580864e427ed205d44487bfb76aa35fce94229d"
+branch = "feature/032-regression-loop"
+depends_on = ["031-review-ranking"]
+spec = "docs/code.md"
+acceptance = ["Require the exact fault and healthy recovery.", "Classify infrastructure failures separately.", "Verify a cited score change after publication."]
+validation = ["make regression-loop", "python3 scripts/test_regression.py"]
+evidence = ["evidence/032-regression-loop.md"]

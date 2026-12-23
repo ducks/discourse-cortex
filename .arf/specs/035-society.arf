@@ -1,0 +1,14 @@
+what = "Run a matched repeated prisoner's dilemma with four kinds of memory"
+why = "Separate changes in aggregate cooperation from changes in stable partnerships and payoff inequality."
+how = "Use a seeded Rust simulation, read back synthetic rounds from a private Discourse fixture, and explore agent decisions in Svelte."
+backup = "Run locally without publishing and keep the simulator independent of real user data."
+[context]
+id = "035-society"
+status = "complete"
+commit = "b2b3164b85ebf67fbd201eeba47d6cd4489ce41f"
+branch = "feature/035-society"
+depends_on = ["034-review-demo"]
+spec = "docs/society.md"
+acceptance = ["Identical encounters and draws for each memory condition.", "Verify a complete forum replay.", "Compare two disjoint batches.", "Check desktop and mobile interactions."]
+validation = ["make lint test","make society-forum"]
+evidence = ["evidence/035-society.md"]

@@ -1,0 +1,16 @@
+what = "Persist directed associations as visible replies"
+why = "Connections must survive a full rebuild and respect both endpoints' visibility."
+how = "Implement src/graph.rs, CLI and MCP associate. Resolve both ends, write one trusted relation reply, fold by source, target and relation, and deduplicate. Use the first valid visible edge post as the reinforcement anchor. Export sorted nodes and edges."
+backup = "Drop invalid edges and keep direct retrieval."
+
+[context]
+id = "009-links"
+status = "complete"
+commit = "d7c5a51682af24d5dcb4e1f02eb70299b4bfd185"
+branch = "feature/009-links"
+depends_on = ["008-demo"]
+spec = "docs/protocol.md"
+upstream = "discourse/headless@62ec20c2b9f"
+acceptance = ["Restart yields identical graph.","Cycles allowed.","Self-links and cross-category writes rejected.","Hiding a target removes its node and all incident edges."]
+validation = ["make live-links"]
+evidence = ["evidence/009-links.md"]

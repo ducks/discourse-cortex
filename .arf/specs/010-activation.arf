@@ -1,0 +1,16 @@
+what = "Traverse two hops with an explanation"
+why = "Related decisions may share no words with the question."
+how = "Add src/activation.rs. Normalize positive lexical seeds by max score. Propagate 0.4 of each frontier across outgoing edges in proportion to positive weight for exactly two rounds. Sum seed and both rounds. Store per-hop contributions. Recheck contributing paths. Add --mode graph and --explain."
+backup = "Keep lexical default until the evaluation gate passes."
+
+[context]
+id = "010-activation"
+status = "complete"
+commit = "6f29f89013b87fc101a6948ad2418d9427d7851b"
+branch = "feature/010-activation"
+depends_on = ["009-links"]
+spec = "docs/protocol.md"
+upstream = "discourse/headless@62ec20c2b9f"
+acceptance = ["Single chain scores 1, 0.4, 0.16 within 1e-6.","Cycles terminate.","Missing seeds return empty.","Hidden intermediate cannot influence scores or traces."]
+validation = ["cargo test --locked --test activation"]
+evidence = ["evidence/010-activation.md"]

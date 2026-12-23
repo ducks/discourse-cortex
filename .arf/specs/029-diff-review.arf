@@ -1,0 +1,14 @@
+what = "Trace tracked changes to decisions and review the patch against historical tests"
+why = "A reviewer needs relevant precedents without selecting a committed line or hardcoding the two tests."
+how = "Match HEAD hunk coordinates to explicit ARF implementations, follow workspace suggestions and check quotations from an optional Claux review."
+backup = "Keep local inspection independent of the model and never execute proposed tests."
+[context]
+id = "029-diff-review"
+status = "complete"
+commit = "9be01b0ad90f8767c22a8f8b3f43d5d3edc9ae7d"
+branch = "feature/029-diff-review"
+depends_on = ["028-review"]
+spec = "docs/code.md"
+acceptance = ["Distinguish adjacent context from changed lines.", "Preview locally before sending.", "Check patch and test citations."]
+validation = ["make lint test"]
+evidence = ["evidence/029-diff-review.md"]

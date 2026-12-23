@@ -1,0 +1,14 @@
+what = "Search multiple repository histories and propose cross-project connections"
+why = "A related design decision can be in a different repository from the code under review."
+how = "Namespace each pinned graph by repository, rank shared distinctive terms, and expose related evidence through CLI, MCP and the offline explorer."
+backup = "Use only explicitly supplied roots. Keep candidate links separate from declared dependencies."
+[context]
+id = "026-workspace"
+status = "complete"
+commit = "bad657191f6db60a478d6eae9194b1d1ea3c2370"
+branch = "feature/026-workspace"
+depends_on = ["025-inline-arf"]
+spec = "docs/code.md"
+acceptance = ["Keep colliding spec IDs distinct.", "Find cross-project candidates without manually supplied pairs.", "Provide source paths and pinned refs.", "Reject unconfigured repository selection."]
+validation = ["cargo test --locked --test code"]
+evidence = ["evidence/026-workspace.md"]

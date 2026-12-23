@@ -1,0 +1,14 @@
+what = "Measure topic discovery on a fixed public forum snapshot"
+why = "A faster graph may still bury useful search results."
+how = "Freeze search intents before scoring. Measure top five topic and opener retrieval independently, including regressions and unanswerable searches."
+backup = "Preserve the default. This exploratory sample is separate from the curated evaluation."
+[context]
+id = "021-meta-evaluation"
+status = "complete"
+commit = "55213057964e522801241c07f6babb2f42111573"
+branch = "feature/021-meta-evaluation"
+depends_on = ["020-index"]
+spec = "docs/discovery.md"
+acceptance = ["Use identical labels across modes.", "Record each ranking and publish negative findings.", "Verify the corpus fingerprint."]
+validation = ["make eval-meta"]
+evidence = ["evidence/021-meta-evaluation.md"]

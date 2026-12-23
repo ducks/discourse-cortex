@@ -1,0 +1,16 @@
+what = "Read complete permission-scoped discussions"
+why = "A missing second page can silently revive an obsolete fact."
+how = "Implement src/{feed,discussion,html}.rs and cortex inspect TOPIC. Decode JSON:API resources and relationship cursors per protocol. Add cap accounting and loop detection. Seed 51 topics and 23 replies including a hidden post in the disposable forum. Raise test topic cap to 60."
+backup = "Return incomplete on any unread page. Never use the excerpt as an assertion."
+
+[context]
+id = "003-reader"
+status = "complete"
+commit = "7698988e83bb6bcb2ef635b317c137a9e6441e5e"
+branch = "feature/003-reader"
+depends_on = ["002-doctor"]
+spec = "docs/protocol.md"
+upstream = "discourse/headless@62ec20c2b9f"
+acceptance = ["Find reply 23 and topic 51 exactly once.","Hidden text absent.","Default cap returns incomplete.","Reject cross-origin links and duplicate post numbers.","Verify cooked paragraph boundaries."]
+validation = ["make live-reader"]
+evidence = ["evidence/003-reader.md"]

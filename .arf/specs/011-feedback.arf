@@ -1,0 +1,16 @@
+what = "Learn bounded edge preferences from explicit feedback"
+why = "Popularity alone cannot establish factual truth."
+how = "Implement src/feedback.rs and CLI and MCP reinforce. For each anchor use the latest valid delta per distinct trusted voter excluding edge author. Weight equals clamp(1 + 0.25 times sum, 0.25, 2). Recompute from visible replies. Never use feedback to override corrections."
+backup = "Set weights to one and retain visible feedback for inspection."
+
+[context]
+id = "011-feedback"
+status = "complete"
+commit = "7edff6f19a914e4c06b3894ec626682b74e0d704"
+branch = "feature/011-feedback"
+depends_on = ["010-activation"]
+spec = "docs/protocol.md"
+upstream = "discourse/headless@62ec20c2b9f"
+acceptance = ["Two equally weighted neighbors split activation evenly.","One positive vote shifts the split to 1.25 versus 1.","Repeated votes replace, deletion restores, invalid votes have no effect."]
+validation = ["make live-feedback"]
+evidence = ["evidence/011-feedback.md"]

@@ -1,0 +1,14 @@
+what = "Refresh only affected discovery graph rows"
+why = "Avoid recomputing unrelated relationships after edits."
+how = "Invalidate changed sources and sources referencing changed IDs or old and new tags."
+backup = "Use the existing lexical mode or restore the preceding branch."
+[context]
+id = "037-incremental-index"
+status = "complete"
+commit = "5fe73494c8eb95f2360685aa6b9da051ea470432"
+branch = "feature/037-incremental-index"
+depends_on = ["036-cross-category"]
+spec = "docs/037-incremental-index.md"
+acceptance = ["Compare edits, removals and tag changes with clean rebuilds."]
+validation = ["make lint test"]
+evidence = ["evidence/037-incremental-index.md"]

@@ -1,0 +1,14 @@
+what = "Recall trusted memories across explicitly selected Discourse categories"
+why = "Let a decision in one category cite evidence in another while preserving each viewer's access."
+how = "Validate each feed and topic under one identity, build a bounded graph, and publish links on the primary side only."
+backup = "Unset CORTEX_RELATED_CATEGORY_IDS to restore single-category reads."
+[context]
+id = "036-cross-category"
+status = "complete"
+commit = "b55c54934f467b59500352c282dd0e3f3f46ecc7"
+branch = "feature/036-cross-category"
+depends_on = ["035-society"]
+spec = "docs/cross-category.md"
+acceptance = ["Recall a target with no matching terms through an explicit link.", "Expose category provenance and preserve single-category results by default.", "Exclude inaccessible targets and links.", "Reject secondary writes and bound the combined feed."]
+validation = ["make lint test", "make live-cross"]
+evidence = ["evidence/036-cross-category.md"]

@@ -1,0 +1,15 @@
+what = "Measure retrieval against labeled questions"
+why = "A graph or model must earn its extra cost."
+how = "Implement tests/eval.rs and a versioned synthetic corpus of 40 topics. Label 20 development and 20 held-out questions with expected current topic IDs, forbidden IDs and no-answer cases before tuning. Compare lexical, graph and weighted modes. Report recall at 5, reciprocal rank, no-answer errors, scan requests and p95 latency."
+backup = "Keep lexical default and report regressions by query type."
+
+[context]
+id = "013-evaluation"
+status = "planned"
+branch = "feature/013-evaluation"
+depends_on = ["010-activation","011-feedback","012-reflect"]
+spec = "docs/protocol.md"
+upstream = "discourse/headless@62ec20c2b9f"
+acceptance = ["Save per-query rankings and timings.","No forbidden hits.","Publish negative results.","Apply demo.md promotion criteria without retuning on held-out data."]
+validation = ["make eval"]
+evidence = ["evidence/013-evaluation.md"]
