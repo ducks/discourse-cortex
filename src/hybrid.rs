@@ -1,5 +1,5 @@
 mod suggest;
-use crate::activation::propagate;
+use crate::activation::{Mode, propagate};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -76,12 +76,42 @@ fn walk(scores: &Scores, edges: &[Edge]) -> Scores {
     }
     state
 }
+// Missing terms count against coverage. Very common words provide little evidence.
+fn supported(docs: &BTreeMap<u64, &Document>, q: &BTreeSet<String>) -> bool {
+    let terms: Vec<_> = q
+        .iter()
+        .filter(|t| t.chars().count() > 2)
+        .filter(|t| docs.values().filter(|d| d.terms.contains_key(*t)).count() * 3 <= docs.len())
+        .collect();
+    !terms.is_empty()
+        && docs.values().any(|d| {
+            let matched = terms.iter().filter(|t| d.terms.contains_key(**t)).count();
+            matched * 2 > terms.len()
+        })
+}
+#[test]
+fn missing_terms_and_weak_overlap() {
+    let a = Document::new("shared edits forum", std::iter::empty::<&str>());
+    let b = Document::new("forum", std::iter::empty::<&str>());
+    let docs = BTreeMap::from([(1, &a), (2, &b), (3, &b)]);
+    for q in ["forum", "shared imaginary", "missing", "an"] {
+        assert!(!supported(&docs, &crate::rank::words(q)));
+    }
+    assert!(supported(
+        &docs,
+        &crate::rank::words("forum shared edits typo")
+    ));
+}
 pub(crate) fn rank(
     docs: BTreeMap<u64, &Document>,
     q: &BTreeSet<String>,
     edges: &[Edge],
-    explore: bool,
+    mode: Mode,
 ) -> BTreeMap<u64, (f64, Value)> {
+    let explore = matches!(mode, Mode::Explore);
+    if matches!(mode, Mode::Selective) && !supported(&docs, q) {
+        return BTreeMap::new();
+    }
     let scores = bm25(&docs, q);
     let peak = scores.values().copied().fold(0., f64::max);
     if peak == 0. {
@@ -147,18 +177,26 @@ fn beyond_two_hops_and_visible_only() {
     let b = Document::default();
     let docs = BTreeMap::from([(1, &a), (2, &b), (3, &b), (4, &b)]);
     let edges = [(1, 2, 1.), (2, 3, 1.), (3, 4, 1.), (2, 99, 9.), (4, 1, 1.)];
-    assert!(rank(docs.clone(), &crate::rank::words("missing"), &edges, false).is_empty());
+    assert!(
+        rank(
+            docs.clone(),
+            &crate::rank::words("missing"),
+            &edges,
+            Mode::Hybrid
+        )
+        .is_empty()
+    );
     let score = |w| {
         rank(
             docs.clone(),
             &crate::rank::words("seed"),
             &[(1, 2, w)],
-            false,
+            Mode::Hybrid,
         )[&2]
             .0
     };
     assert!(score(0.1) < score(0.2) && score(0.2) < score(1.));
-    let r = rank(docs, &crate::rank::words("seed"), &edges, false);
+    let r = rank(docs, &crate::rank::words("seed"), &edges, Mode::Hybrid);
     assert_eq!(r.len(), 4);
     assert_eq!(r[&4].1["activation"], 0.);
     assert!(r[&4].0 > 0. && r[&1].0 > r[&2].0);

@@ -1,7 +1,5 @@
 # Cortex recall demo
 
-The demo implementation and its Make target are on [feature/042-recall-demo](https://github.com/ducks/discourse-cortex/tree/feature/042-recall-demo).
-
 Run make recall-demo in the Nix shell with the local expanded Meta snapshot,
 Playwright, web dependencies and Chromium available. Set CHROMIUM to the
 browser executable when needed. Open evidence-private/recall-demo.html.

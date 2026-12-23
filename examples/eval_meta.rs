@@ -31,6 +31,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             ("graph", Mode::Graph),
             ("hybrid", Mode::Hybrid),
             ("explore", Mode::Explore),
+            ("selective", Mode::Selective),
         ] {
             let response = index.read(Some((&q, mode, 5, true)))?;
             let hits = response["hits"].as_array().ok_or("missing hits")?;

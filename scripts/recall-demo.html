@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cortex / Recall lab</title>
+<style>
+@font-face{font-family:Manrope;src:url(data:font/woff2;base64,FONT_DATA)}
+*{box-sizing:border-box}
+body{margin:0;background:#f3f4ef;color:#152d2a;font:550 16px Manrope, sans-serif}
+main{max-width:1180px;margin:auto;padding:16px 32px}
+header,nav,.between,.row,.mark,footer{display:flex;align-items:center;gap:12px}
+header,.between,footer{justify-content:space-between}
+header{padding-bottom:12px;border-bottom:1px solid #c9d1c9}
+.mark{font-size:21px;letter-spacing:-.8px;font-weight:850}
+.mark span{color:#677673;font-weight:550}
+small,.caps,aside,b{font:600 12px/1.4 monospace;letter-spacing:.06em;text-transform:uppercase}
+small{color:#54706a}
+h1{font-size:clamp(28px,3vw,42px);line-height:1.16;letter-spacing:-.045em;margin:0 0 5px}
+section{padding:18px 0 14px}
+.intro{display:grid;grid-template-columns:1fr 1.25fr;gap:28px;margin:14px 0 18px;color:#344f49;font-size:15px;line-height:1.48;text-wrap:pretty}
+.intro h2{font-size:18px;color:#154c40;letter-spacing:-.025em;margin:0 0 4px}
+.intro p{margin:0}
+.intro>div:first-child{border-left:3px solid #17806a;padding-left:16px}
+@media(max-width:760px){.intro{grid-template-columns:1fr;gap:14px}}
+.intro strong{color:#154c40}
+#expected a{background:#d8f6b8;padding:1px 5px;border-radius:4px}
+#summary{font:750 18px/1.4 Manrope;letter-spacing:-.02em;text-transform:none;color:#152d2a;margin:0 0 3px}
+#benchmark{margin-top:20px;border-top:1px solid #bdcbc2;padding:14px 0 0}
+#benchmark h2{font-size:19px;letter-spacing:-.035em;margin:0}
+#benchmark p{font-size:14px;margin:3px 0 10px;color:#415d55}
+#benchmark strong{color:#154c40}
+button,select{color:inherit;background:white;font:inherit;border:1px solid #ced7d1;border-radius:9px;cursor:pointer;padding:9px 14px}
+button:hover,select:hover,.row:hover{background:#e9f4ee}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #ad6302}
+nav{gap:8px}
+#case{flex:1;min-width:0;font-size:21px;font-weight:750;height:54px;padding-left:18px}
+nav button{height:54px;font-size:24px;width:54px}
+#count{min-width:65px;text-align:center}
+#examples{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+#examples button{font-size:13px;padding:6px 11px;border-radius:20px;background:transparent}
+#examples button[aria-pressed=true]{background:#183c36;color:white}
+aside{margin-bottom:12px;color:#49635a}
+aside a{color:#14584b;text-transform:none;letter-spacing:0;font:750 16px Manrope;margin-left:8px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+article{border-radius:17px;overflow:hidden;background:white;border:1px solid #d6ddd6;min-width:0}
+.top{padding:16px 20px;background:#e4e9e4}
+article+article .top{background:#143f38;color:white}
+.top select{border:none;padding:2px 4px;background:transparent;font-weight:800;font-size:20px;max-width:65%}
+option{color:#17302d;background:white}
+.top div+div{font-size:13px;margin:6px 4px 0;opacity:.88}
+.row{min-height:51px;padding:9px 20px;border-bottom:1px solid #e8ebe7;color:inherit;text-decoration:none;font-size:15px;line-height:1.35;font-weight:670}
+.row span{flex:1;overflow-wrap:anywhere}
+.row b{color:#6d827d}
+.row em{color:#667973;font-style:normal;font-size:16px}
+.row.match{background:#d8f6b8;color:#144830;font-weight:850}
+.row.match b,.row.match em{color:#144830}
+.blank{padding:46px 28px;font-size:17px}
+.blank strong{display:block;font-size:24px;margin-bottom:9px}
+.stats{padding:11px 18px;background:#e6ece5;border-radius:12px;font-size:14px}
+article{display:flex;flex-direction:column}
+.track{height:6px;background:#e0e8e1;border-radius:4px;margin:9px 0}
+.track div{height:100%;background:#17806a;border-radius:4px}
+footer{padding-top:15px;color:#48635e;font-size:13px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}main{padding:16px}header,footer{flex-wrap:wrap}#case{font-size:15px;padding-left:6px}nav button{width:35px;padding:0}#count{display:none}aside a{display:block;margin:4px 0}.row{min-height:48px}.top{padding:12px}.mark{font-size:18px}}
+</style>
+<main>
+<header><div class="mark"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#143f38"/><path d="M25 10 11 18 25 26" stroke="#d8f6b8" fill="none" stroke-width="2"/><g fill="#d8f6b8"><circle cx="25" cy="10" r="4"/><circle cx="11" cy="18" r="4"/><circle cx="25" cy="26" r="4"/></g></svg>Cortex <span>/ Recall lab</span></div><small id="source"></small></header>
+<section><h1>Which search finds the right discussion?</h1>
+<div class="intro">
+<div><h2>Why Discourse?</h2>
+<p>When someone asks why a team changed its deployment process, the answer might be three replies deep in an old topic. Discourse keeps the decision, the debate and later corrections together. With <strong>headless Discourse</strong>, Cortex can search what each reader has permission to see and link straight to the reply that matters.</p></div>
+<div><h2>How does Cortex find it?</h2>
+<p>Each topic is a node. Links, quotes and shared tags connect them. Cortex starts with keyword matches and follows those connections to find topics that use different words. Hybrid combines this spreading activation with BM25 and personalized PageRank. On a live forum, <strong>Hebbian learning</strong> strengthens connections when editors confirm topics were useful together. This Meta replay uses no editor feedback.</p></div>
+</div>
+<nav><button id="prev" aria-label="Previous query">←</button><select id="case" aria-label="Recorded query"></select><button id="next" aria-label="Next query">→</button><small id="count"></small></nav>
+<div id="examples"></div></section>
+<aside aria-live="polite"><p id="summary"></p><div id="expected"></div></aside>
+<div class="grid"><article></article><article></article></div>
+<section id="benchmark">
+<h2>Overall results across all 28 searches</h2>
+<p>We picked a target topic for 24 searches and expected no results for 4. These totals change only when you switch methods.</p>
+<div class="grid" id="totals"></div>
+</section>
+<footer><span>Offline replay of 28 labeled queries · Links open the original Meta posts.</span><span>Rust ranking · No LLM or embeddings</span></footer>
+</main>
+<script>
+const data=REPLAY_DATA;
+const scenarios=data.cases, picker=document.querySelector('#case');
+const descriptions={lexical:'Counts matching words in titles and posts.',graph:'Starts with word matches and follows links up to two steps.',hybrid:'Weighs distinctive words and connections between topics.',selective:'Requires a majority of less common terms in one topic.',explore:'Adds connections from rare shared terms to hybrid.'};
+const names={graph:'Graph',lexical:'Keywords',hybrid:'Hybrid',selective:'Selective',explore:'Explore'};
+const modes=['graph','hybrid'];
+const make=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;return el};
+function cite(id,post,title){
+ const a=make('a',title);a.href='https://meta.discourse.org/t/-/'+id+'/'+post;a.target='_blank';a.rel='noreferrer';return a
+}
+document.querySelector('#source').textContent='Meta snapshot  /  '+data.topics+' topics  /  '+data.posts.toLocaleString('en-US')+' posts';
+scenarios.forEach((c,i)=>picker.add(new Option(c.query,i)));
+const examples=[
+ ['Shared edits','collaboratively edit a post','hybrid'],
+ ['Translation','translation breaks layout','hybrid'],
+ ['Graph wins','old version discourse image upgrade alerts','hybrid'],
+ ['No answer','how do I renew a passport','selective']
+];
+for(const [title,q,m] of examples){
+ const b=make('button',title);
+ b.onclick=()=>{modes.splice(0,2,'graph',m);picker.value=scenarios.findIndex(c=>c.query===q);render()};
+ document.querySelector('#examples').append(b)
+}
+const rank=(c,m)=>c.hits[m].findIndex(pair=>pair[0]===c.expected)+1;
+function describe(c){
+ const [a,b]=modes, left=names[a], right=names[b];
+ const position=['','first','second','third','fourth','fifth'];
+ const outcome=m=>!c.hits[m].length?'returned no results':
+  !c.expected?'returned unrelated results':
+  rank(c,m)?'ranked the target '+position[rank(c,m)]:'missed the target in its top five';
+ const intro=c.expected?'':'This search has no expected match. ';
+ if(a===b)return intro+left+' '+outcome(a)+'.';
+ if(outcome(a)===outcome(b))return intro+'Both methods '+outcome(a).replace('its','their')+'.';
+ if(rank(c,a)&&rank(c,b))return left+' '+outcome(a)+' and '+right+' ranked it '+position[rank(c,b)]+'.';
+ if(c.expected&&rank(c,a)!==rank(c,b)){
+  const [hit,miss]=rank(c,a)?[a,b]:[b,a];
+  return names[hit]+' '+outcome(hit)+'. '+(c.hits[miss].length?'It was outside '+names[miss]+'’s top five.':names[miss]+' returned no results.');
+ }
+ return intro+left+' '+outcome(a)+'. '+right+' '+outcome(b)+'.';
+}
+function render(){
+ const i=picker.selectedIndex,c=scenarios[i];
+ document.querySelector('#count').textContent=(i+1)+' / '+scenarios.length;
+ document.querySelectorAll('#examples button').forEach((b,k)=>b.setAttribute('aria-pressed',String(examples[k][1]===c.query)));
+ const expected=document.querySelector('#expected');
+ document.querySelector('#summary').textContent=describe(c);
+ expected.textContent=c.expected?'Target topic · highlighted in green':'';
+ document.querySelector('#totals').replaceChildren();
+ if(c.expected)expected.append(cite(c.expected,1,data.titles[c.expected]));
+ document.querySelectorAll('article').forEach((card,k)=>{
+  const m=modes[k], hits=c.hits[m], pos=rank(c,m);
+  const top=make('div','');top.className='top';
+  const head=make('div','');head.className='between';
+  const choice=document.createElement('select');choice.setAttribute('aria-label',k?'Right method':'Left method');
+  for(const method of Object.keys(names))choice.add(new Option(names[method],method,false,m===method));
+  choice.onchange=()=>{modes[k]=choice.value;render();card.querySelector('select').focus()};
+  const label=c.expected?(pos?'Found at #'+pos:'Outside top 5'):(hits.length?'Unrelated hits':'Withheld');
+  head.append(choice,make('b',label));top.append(head,make('div',descriptions[m]));card.replaceChildren(top);
+  hits.forEach(([id,p],j)=>{
+   const a=cite(id,p,'');a.className='row'+(id===c.expected?' match':'');
+   a.append(make('b','0'+(j+1)),make('span',data.titles[id]),make('em','↗'));card.append(a)
+  });
+  if(!hits.length){
+   const blank=make('div','');blank.className='blank';
+   blank.append(make('strong','No results returned'),make('span',m==='selective'?'Too little matching evidence in a single topic.':'No matching topics.'));card.append(blank)
+  }
+  const stats=make('div','');stats.className='stats';
+  const positive=scenarios.filter(x=>x.expected),negative=scenarios.filter(x=>!x.expected);
+  const found=positive.filter(x=>rank(x,m)).length;
+  const held=negative.filter(x=>!x.hits[m].length).length;
+  const bar=make('div','');bar.className='track';bar.append(make('div',''));bar.firstChild.style.width=100*found/positive.length+'%';
+  const heading=make('div','');heading.className='between';
+  heading.append(make('strong',names[m]),make('span',found+' of '+positive.length+' targets in the top five'));
+  stats.append(heading,bar,make('span','Correctly withheld results on '+held+' of '+negative.length+' searches with no match.'));
+  document.querySelector('#totals').append(stats)
+ })
+}
+picker.onchange=render;
+for(const [id,step] of [['prev',-1],['next',1]])document.getElementById(id).onclick=()=>{picker.selectedIndex=(picker.selectedIndex+scenarios.length+step)%scenarios.length;render()};
+document.querySelector('#examples button').click();
+</script>
+</html>

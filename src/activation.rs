@@ -9,6 +9,7 @@ pub enum Mode {
     Graph,
     Hybrid,
     Explore,
+    Selective,
 }
 
 #[derive(Debug, Default, Serialize)]
