@@ -45,11 +45,13 @@ impl Forum {
                     )
                 })
                 .collect();
-            let edges: Vec<_> = network
+            let mut edges: Vec<_> = network
                 .edges
                 .iter()
                 .map(|e| (e.source, e.target, e.weight))
                 .collect();
+            let learned = network.learned(&self.cfg.editors)?;
+            edges.extend(learned.iter().map(|e| (e.source, e.target, e.weight)));
             let ranked = crate::hybrid::rank(
                 docs.iter().map(|(&id, d)| (id, d)).collect(),
                 &terms,
@@ -62,7 +64,13 @@ impl Forum {
                 sorted(
                     ranked
                         .into_iter()
-                        .map(|(id, (score, components))| {
+                        .map(|(id, (score, mut components))| {
+                            components["learned"] = json!(
+                                learned
+                                    .iter()
+                                    .filter(|e| e.target == id)
+                                    .collect::<Vec<_>>()
+                            );
                             let (index, text) = heads.remove(&id).unwrap();
                             Candidate {
                                 topic: network.nodes[&id].clone(),

@@ -47,3 +47,4 @@ Each row is a separate branch. Run `arf spec show 001-workspace` for the first t
 | `feature/036-cross-category` | Recall trusted memories across explicitly selected Discourse categories | 035 | `make lint test` |
 | `feature/037-incremental-index` | Refresh only affected discovery graph rows | 036 | `make lint test` |
 | `feature/038-hybrid-recall` | Blend BM25, activation and personalized PageRank | 037 | `make lint test` |
+| `feature/039-confirmed-use` | Learn associations from confirmed useful sets | 038 | `make lint test` |

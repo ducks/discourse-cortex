@@ -127,6 +127,31 @@ def recall():
     print("Fresh citation, UTF-8, old text, unrelated, deletion, move, revoke and restore passed")
 def mcp():
     subprocess.run(["cargo","test","--locked","--test","mcp","--","--ignored"],check=True,env=dict(os.environ)|env())
+def learning():
+    fixture("cross")
+    site.update(json.loads((root/"evidence-private/site.json").read_text()))
+    cfg=env(category="cross_source",write=True)|{"CORTEX_RELATED_CATEGORY_IDS":str(site["cross_target"])}
+    editor=env("editor",category="cross_source",write=True)|{"CORTEX_RELATED_CATEGORY_IDS":str(site["cross_target"])}
+    suffix=str(site["cross_source"])
+    a=call(*memory("Zephyr flight plan "+suffix,"Launch checklist for flight "+suffix),config=cfg)["topicId"]
+    b=call(*memory("Helsinki cluster "+suffix,"Cluster location in Finland "+suffix),
+           config=env(category="cross_target",write=True))["topicId"]
+    def hits(c=cfg):
+        return call("recall","Zephyr","--mode","hybrid","--explain",config=c)["hits"]
+    assert len(hits())==len(hits())==1
+    args=["useful",a,b,"--op",uuid.uuid4()]
+    call(*args,config=editor,error="access_denied")
+    receipt=call(*args,config=cfg)
+    assert call(*args,config=cfg)==receipt
+    result=hits()
+    assert [h["topicId"] for h in result]==[a,b]
+    assert result[1]["components"]["learned"][0]["posts"]==[receipt["postId"]]
+    assert not call("graph",config=cfg)["edges"]
+    assert len(hits(editor))==1
+    call("correct","--topic",a,"--base",1,"--text","Changed launch plan","--op",uuid.uuid4(),config=cfg)
+    assert len(hits())==1
+    print("Verified co-use, replay, access filtering, correction and separation from citations")
+
 def cross():
     fixture("cross")
     site.update(json.loads((root/"evidence-private/site.json").read_text()))

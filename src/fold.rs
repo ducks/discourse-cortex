@@ -44,7 +44,8 @@ pub fn fold<'a>(topic: &'a Topic, editors: &[u64]) -> Result<Option<(&'a Post, S
         {
             continue;
         }
-        if p.paragraphs[0].starts_with("Cortex v1 associate ")
+        if p.paragraphs[0].starts_with("Cortex v1 useful ")
+            || p.paragraphs[0].starts_with("Cortex v1 associate ")
             || p.paragraphs[0].starts_with("Cortex v1 reinforce ")
         {
             continue;

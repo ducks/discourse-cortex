@@ -17,6 +17,7 @@ pub mod html;
 pub mod http;
 mod hybrid;
 pub mod investigate;
+mod learning;
 pub mod marker;
 pub mod rank;
 pub mod session;

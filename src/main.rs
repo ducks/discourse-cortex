@@ -33,6 +33,13 @@ enum Command {
         op: String,
     },
     Graph,
+    /// Confirm memories used together. All selected IDs appear on the first topic.
+    Useful {
+        #[arg(num_args=2..=5,required=true)]
+        ids: Vec<u64>,
+        #[arg(long)]
+        op: String,
+    },
     Associate {
         #[arg(long)]
         topic: u64,
@@ -129,6 +136,7 @@ fn run() -> Result<Value> {
             delta,
             op,
         } => f.reinforce(topic, edge, delta, &op),
+        Command::Useful { ids, op } => f.useful(&ids, &op),
         Command::Graph => f.graph(),
         Command::Associate {
             topic,
