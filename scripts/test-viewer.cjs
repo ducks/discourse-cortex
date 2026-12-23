@@ -46,7 +46,7 @@ const fixture=action=>execFileSync("bash",["scripts/fixture.sh",action],{stdio:"
  try{
   fixture("revoke");
   await page.getByRole("button",{name:"Refresh"}).click();
-  await page.getByText("0 topics / 0 links").waitFor();
+  await page.getByText("No matching memories").waitFor();
   assert.equal(await page.locator("article,details button").count(),0)
  }finally{fixture("restore")}
  for(const body of await Promise.all(bodies))assert(!body.includes(site.writer.key));

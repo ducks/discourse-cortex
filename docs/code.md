@@ -105,3 +105,184 @@ A result of `abstained` means the model returned no finding. For an
 test quotation against the input. It returns the first exact matching location.
 This does not verify prose, runtime behavior or the proposed fix. No proposed
 test runs automatically. A clean selection returns `clean` without a model call.
+
+## Save a review decision in Discourse
+
+Save a report while the file has tracked changes. A model call is optional.
+Use one operation UUID per decision and retain it for retries.
+
+    mkdir -p evidence-private
+    bin=target/debug/cortex
+    "$bin" review --diff > evidence-private/review.json
+    op=$(python3 -c 'import uuid; print(uuid.uuid4())')
+    decision=(review-decision --report evidence-private/review.json
+      --path scripts/test-refresh.cjs --verdict rejected
+      --finding "Recovery requires another successful poll"
+      --reason "The error handler reloads the active search directly."
+      --op "$op")
+    "$bin" "${decision[@]}"
+
+The command prints a local draft. Use a trusted saved report and check the
+project, path, base commit, verdict and text before publishing. The report
+supplies only those first three fields. It is an ordinary editable file.
+Neither the diff nor model output is copied automatically. Use `accepted`
+or `rejected` and describe one finding in your own words.
+
+Configure the [memory category and editor credentials](../README.md#run).
+Publishing creates a topic visible to that category's readers. A repeated
+operation with identical content reuses the visible published receipt.
+Reusing it with changed content returns a conflict. Check queued submissions
+before retrying.
+
+    CORTEX_WRITE=1 "$bin" "${decision[@]}" --publish
+    "$bin" review --diff --memory
+
+The optional `decisions` array includes the original verdict and base commit,
+the current trusted text and the URL of the post supplying it. Corrections
+update the rationale. Record a new decision to change the verdict. Retrieval
+matches the canonical repository directory name and exact changed path
+across revisions. Use distinct directory names for unrelated projects in a
+shared category. Renamed paths do not match automatically. The category scan
+uses the existing 50-topic limit. Private notes stay outside the review
+prompt, including when combined with `--send`. Decisions without a connection do not affect ranking.
+
+For integration tests, use the disposable fixture only. After setup and
+startup, run `CORTEX_DISPOSABLE_ORIGIN=http://127.0.0.1:4591 make live-review_memory`.
+
+### Rank precedents with review decisions
+
+Use a report that includes peers. Inspect the pairs before deciding whether
+one precedent helped with a particular finding.
+
+    "$bin" review --diff --repo ../commons --memory > evidence-private/review.json
+    jq '.related[] | {from, key, baseScore, feedback, score}' evidence-private/review.json
+
+To give feedback on a pair, include both keys in the decision draft. Use
+the exact values from the same related entry. The local key must match
+the selected path. For example, if the report contains this pair, draft
+a vote with the following command.
+
+    "$bin" review-decision --report evidence-private/review.json \
+      --path scripts/test-refresh.cjs --verdict accepted \
+      --from discourse-cortex/spec:016-refresh --related commons/spec:004-delivery \
+      --finding 'Exercise a missed notification after a committed edit' \
+      --reason 'The Commons recovery test suggested dropping a response.' \
+      --op "$(python3 -c 'import uuid; print(uuid.uuid4())')"
+
+To publish, rerun with the UUID shown in the draft and `--publish` with
+writes enabled. Leave both keys off for a note without a vote. Existing
+file-only decisions remain neutral.
+
+With `--memory`, Cortex considers visible decisions for the same project,
+changed path and directed pair. When multiple changed paths match the
+same pair, each trusted opener still contributes only the highest matching
+topic ID. A corrected rationale keeps the original vote. Each acceptance
+adds 0.25 to a multiplier starting at 1. Each rejection subtracts 0.25.
+The multiplier stays between 0.25 and 2. Multiply `baseScore` by this
+weight to obtain `score`. The accepted and rejected arrays contain topic
+IDs that link to the report's decisions. Equal scores keep the original
+order. Omitting `--memory` skips the forum and uses the base scores.
+
+This reorders the existing lexical shortlist. It cannot introduce new
+peers. Local implementation tests get the first slots, then peer tests
+follow ranked order until the file or byte budget runs out. The selected
+files and order can therefore change in a model request. Inspect
+`--memory --preview` before using `--memory --send`. The prompt excludes
+reviewer identities, decisions, votes, and rationales.
+
+## Replay recovery against a deliberate regression
+
+Use the disposable headless site, with its fixture already set up and running,
+the root Playwright and web dependencies installed, CHROMIUM configured,
+and a sibling Commons checkout. Run in the Cortex Nix shell. Avoid other
+fixture runs at the same time because they share the disposable site state.
+
+    export CORTEX_DISPOSABLE_ORIGIN=http://127.0.0.1:4591
+    make regression-loop
+
+The harness clones local HEAD into a temporary directory. It changes one
+Svelte error handler to reload the graph without the active query, then
+asks the review CLI for precedents. This scenario expects 016-refresh and
+the Commons 004-delivery implementation with its delivery test. A new
+ranking or code change that invalidates those assumptions stops the replay.
+
+Both builds run the same browser probe. It opens a search, confirms an
+ordinary edit arrives, drops a real change response and inspects the next
+read. Only a graph-only request with the designated exit code counts as
+the expected failure. The original viewer must request the same search,
+render the changed result, agree with fresh reads and resume live polling.
+Timeouts, build failures and inconsistent observations stop the run.
+
+After both observations the Make target creates a private disposable
+category, publishes a synthetic acceptance, and checks its topic ID and
+increased score on a fresh review of the mutation. Local artifacts are
+under `evidence-private/regressions/<operation UUID>/`. The fixture creates
+test topics on every run. To skip the acceptance and ranking check, build
+the binaries and run `python3 scripts/regression.py` without `--record`.
+
+This is a fixed scenario with a hand-authored test. It measures whether
+the test detects an injected regression. It does not discover a production
+bug, execute generated code, or train on a real team's decisions.
+
+## Generate a viewer test from a review
+
+`make compare-refresh` reruns the saved Particle-1 proposal in
+`tests/refresh-plan.json` without calling OpenRouter. It needs the same
+disposable site, CHROMIUM, installed dependencies and Nix shell as the
+recovery replay above. It compares the viewer page at 5580864 with the
+current page using the same temporary checkout, viewer binary and plan.
+Only the Svelte page changes between builds. The runner requires a
+graph-only request with zero results on the old page and a passing test
+on the new page. A timeout or server error does not count as a difference.
+
+For a **new, uncommitted** change to the same page, create a scoped report
+and inspect what the generation step would send.
+
+    mkdir -p evidence-private
+    export CORTEX_DISPOSABLE_ORIGIN=http://127.0.0.1:4591
+    page=web/src/routes/+page.svelte
+    report=evidence-private/viewer-review.json
+    plan=evidence-private/viewer-proposal.json
+    target/debug/cortex review --diff --repo ../commons --path "$page" --context "$page" --preview > "$report"
+    python3 scripts/generate_probe.py "$report"
+
+With permission to send the preview data to OpenRouter, run these commands
+from a trusted checkout with Claux on PATH and credentials configured.
+
+    python3 scripts/generate_probe.py "$report" --send > "$plan"
+    python3 scripts/compare_probe.py "$plan"
+
+The proposal contains one exact added line, a sequence of browser actions
+and checks. It starts with a submitted search, can edit or clear the draft
+and fires one or more refresh, focus or online events. The runner supplies
+the actual input text, event handlers and assertions. Model output cannot
+supply JavaScript, shell commands, URLs or fixture operations. The driver
+always checks that pending edits survive. A proposal may abstain or fail
+to distinguish the two builds. This comparison covers lost search results
+only. It never publishes a vote for a peer merely because its test was
+included in the prompt.
+
+## Show the browser comparison
+
+Open `evidence-private/review-demo.html` in a browser and choose **Replay
+test**. The three steps show actual Chromium captures from the original
+viewer and the fix. Use the arrow keys or select a step to pause there.
+Select either capture to enlarge it. **View evidence** shows the code
+change, why Commons appeared, the generated test and the expected excerpts.
+
+The single HTML file works offline. It embeds the screenshots, a local
+font, the plan and fixture observations. It includes project and test
+names, short Git IDs, example content and disposable topic numbers.
+Inspect it before sharing. Keep the full review, logs and site configuration
+private.
+
+To rebuild, use the disposable server and browser setup from the recovery
+replay. In the Nix shell with CHROMIUM set, run the following command.
+
+    CORTEX_DISPOSABLE_ORIGIN=http://127.0.0.1:4591 make review-demo
+
+The target builds 5580864 and then substitutes the viewer page from
+6cd3dd0. It runs the saved plan, checks the specific results and tests
+the exported UI in an offline browser at desktop and phone sizes. It
+also saves `evidence-private/review-demo.png` and
+`evidence-private/review-mobile.png`. No model call is required.

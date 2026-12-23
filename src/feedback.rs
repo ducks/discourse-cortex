@@ -45,8 +45,12 @@ impl Forum {
         let raw = format!("Cortex v1 reinforce edge={edge} delta={delta} op={op}");
         let mut replay = None;
         let mut topics = vec![];
-        for id in self.ids(50)? {
-            let t = self.topic(id)?;
+        let ids = self.memory_ids()?;
+        if ids.get(&topic) != Some(&self.cfg.category) {
+            return Err(Error::Denied);
+        }
+        for (id, category) in ids {
+            let t = self.topic_in(id, category)?;
             for p in &t.posts {
                 if p.user_id == self.viewer as i64
                     && p.paragraphs

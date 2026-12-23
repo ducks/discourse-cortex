@@ -38,3 +38,15 @@ Each row is a separate branch. Run `arf spec show 001-workspace` for the first t
 | `feature/027-code-demo` | Demonstrate one committed line leading to a cross-project test | 026 | `make code-demo` |
 | `feature/028-review` | Compare two pinned regression tests with an opt-in model review | 027 | `python3 film/test_review.py` |
 | `feature/029-diff-review` | Trace tracked changes to decisions and review the patch against historical tests | 028 | `make lint test` |
+| `feature/030-review-memory` | Save human review verdicts in Discourse and recall them by project and path | 029 | `make lint test` |
+| `feature/031-review-ranking` | Rank cross-project review suggestions with trusted verdicts | 030 | `make lint test` |
+| `feature/032-regression-loop` | Replay a dropped notification and verify the resulting review feedback | 031 | `make regression-loop` |
+| `feature/033-generated-probe` | Generate and replay a bounded viewer test for active search refresh | 032 | `make compare-refresh` |
+| `feature/034-review-demo` | Show the generated refresh test in a portable side-by-side replay | 033 | `make review-demo` |
+| `feature/035-society` | Run a matched repeated prisoner's dilemma with four kinds of memory | 034 | `make lint test` |
+| `feature/036-cross-category` | Recall trusted memories across explicitly selected Discourse categories | 035 | `make lint test` |
+| `feature/037-incremental-index` | Refresh only affected discovery graph rows | 036 | `make lint test` |
+| `feature/038-hybrid-recall` | Blend BM25, activation and personalized PageRank | 037 | `make lint test` |
+| `feature/039-confirmed-use` | Learn associations from confirmed useful sets | 038 | `make lint test` |
+| `feature/040-term-discovery` | Infer candidate relationships from rare shared terms | 039 | `make lint test` |
+| `feature/041-consolidation` | Consolidate and expire learned associations | 040 | `make lint test` |

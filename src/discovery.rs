@@ -94,6 +94,7 @@ fn extract(base: &Url, t: &Discussion) -> Signals {
     s
 }
 struct Indexed {
+    document: crate::hybrid::Document,
     topic: Discussion,
     signals: Signals,
     title: BTreeSet<String>,
@@ -105,7 +106,7 @@ impl Indexed {
         let signals = extract(base, &topic);
         let title = rank::words(&topic.title);
         let mut postings = BTreeMap::<String, Vec<usize>>::new();
-        let bodies = topic
+        let bodies: Vec<String> = topic
             .posts
             .iter()
             .enumerate()
@@ -118,6 +119,7 @@ impl Indexed {
             })
             .collect();
         Self {
+            document: crate::hybrid::Document::new(&topic.title, bodies.iter()),
             topic,
             signals,
             title,
@@ -155,13 +157,13 @@ impl Indexed {
         ))
     }
 }
-fn edges(topics: &BTreeMap<u64, Indexed>) -> Vec<Connection> {
+fn edges(topics: &BTreeMap<u64, Indexed>, dirty: &BTreeSet<u64>) -> Vec<Connection> {
     let mut edges = vec![];
     for Indexed {
         topic: a,
         signals: src,
         ..
-    } in topics.values()
+    } in dirty.iter().map(|id| &topics[id])
     {
         let mut inferred = vec![];
         for Indexed {
@@ -261,7 +263,18 @@ impl Index {
             self.links.clear();
             return Err(Error::Incomplete);
         }
-        let before = self.topics.len();
+        let mut changed = BTreeSet::new();
+        let mut tags = BTreeSet::new();
+        for (&id, old) in &self.topics {
+            if topics
+                .binary_search_by_key(&id, |t| t.id)
+                .ok()
+                .is_none_or(|i| topics[i] != old.topic)
+            {
+                changed.insert(id);
+                tags.extend(old.topic.tags.iter().cloned());
+            }
+        }
         self.topics
             .retain(|id, _| topics.binary_search_by_key(id, |t| t.id).is_ok());
         let mut rebuilt = 0;
@@ -269,11 +282,30 @@ impl Index {
             if self.topics.get(&t.id).is_some_and(|old| old.topic == t) {
                 continue;
             }
+            changed.insert(t.id);
+            tags.extend(t.tags.iter().cloned());
             self.topics.insert(t.id, Indexed::new(&self.base, t));
             rebuilt += 1;
         }
-        if rebuilt > 0 || before != self.topics.len() {
-            self.links = edges(&self.topics)
+        if !changed.is_empty() {
+            let dirty: BTreeSet<_> = self
+                .topics
+                .iter()
+                .filter_map(|(&id, t)| {
+                    (changed.contains(&id)
+                        || !tags.is_disjoint(&t.topic.tags)
+                        || t.signals
+                            .links
+                            .keys()
+                            .chain(t.signals.quotes.keys())
+                            .any(|k| changed.contains(k)))
+                    .then_some(id)
+                })
+                .collect();
+            self.links
+                .retain(|e| self.topics.contains_key(&e.source) && !dirty.contains(&e.source));
+            self.links.extend(edges(&self.topics, &dirty));
+            self.links.sort_by_key(|e| e.source);
         }
         Ok(rebuilt)
     }
@@ -301,12 +333,29 @@ impl Index {
             .iter()
             .map(|e| (e.source, e.target, e.weight))
             .collect();
-        let trace = propagate(&scores, &weighted);
+        let mut hybrid = if matches!(mode, Mode::Hybrid | Mode::Explore) {
+            crate::hybrid::rank(
+                scores
+                    .keys()
+                    .map(|&id| (id, &self.topics[&id].document))
+                    .collect(),
+                &terms,
+                &weighted,
+                matches!(mode, Mode::Explore),
+            )
+        } else {
+            BTreeMap::new()
+        };
+        let trace = if matches!(mode, Mode::Graph) {
+            propagate(&scores, &weighted)
+        } else {
+            BTreeMap::new()
+        };
         let mut results = vec![];
-        for (id, a) in trace {
-            let lexical = scores[&id];
+        for (id, lexical) in scores {
             let score = match mode {
-                Mode::Graph => a.total(),
+                Mode::Graph => trace.get(&id).map_or(0., |a| a.total()),
+                Mode::Hybrid | Mode::Explore => hybrid.get(&id).map_or(0., |a| a.0),
                 Mode::Lexical => lexical as f64,
             };
             if score <= 0. {
@@ -317,7 +366,9 @@ impl Index {
             if explain {
                 hit["components"] = json!({"lexical":lexical});
                 if matches!(mode, Mode::Graph) {
-                    hit["components"]["activation"] = json!(a);
+                    hit["components"]["activation"] = json!(trace[&id]);
+                } else if let Some((_, components)) = hybrid.remove(&id) {
+                    hit["components"] = components;
                 }
             }
             results.push((score, hit))

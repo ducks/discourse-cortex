@@ -24,14 +24,14 @@ fn viewer(user: &Value, name: &str) -> Result<u64> {
         .ok_or(Error::Denied)
 }
 impl Forum {
-    pub fn feed_path(&self) -> String {
+    pub fn feed_path(category: u64) -> String {
         format!(
             "api/topic-summaries?filter[categoryId]={}&page[size]=50",
-            self.cfg.category
+            category
         )
     }
     pub fn doctor(&mut self, sentinel: u64) -> Result<Value> {
-        let feed = self.get(&self.feed_path())?;
+        let feed = self.get(&Self::feed_path(self.cfg.category))?;
         let topic = self.get(&format!("api/discussions/{sentinel}"))?;
         if !feed["data"].is_array()
             || topic["data"]["id"]

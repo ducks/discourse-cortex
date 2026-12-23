@@ -9,6 +9,9 @@ pub struct Args {
     /// Compare tracked worktree contents (including staged changes) to HEAD
     #[arg(long, required = true)]
     diff: bool,
+    /// Include prior decisions from Discourse in the local report only
+    #[arg(long)]
+    memory: bool,
     /// Additional trusted ARF repository, repeatable
     #[arg(long)]
     repo: Vec<PathBuf>,
@@ -124,11 +127,7 @@ fn read_source(repo: &Repo, sha: &str, path: &str, limit: usize) -> Result<Optio
     Ok((!text.contains('\0')).then_some(text))
 }
 
-fn tests(
-    graph: &Value,
-    keys: &BTreeSet<String>,
-    roots: &BTreeMap<String, Repo>,
-) -> Result<Vec<Value>> {
+fn tests(graph: &Value, keys: &[String], roots: &BTreeMap<String, Repo>) -> Result<Vec<Value>> {
     let mut seen = BTreeSet::new();
     let mut files = vec![];
     let mut bytes = 0;
@@ -193,7 +192,7 @@ pub fn run(args: Args) -> Result<Value> {
     }
     let names = repo.git(&diff)?;
     if names.is_empty() {
-        return Ok(json!({"head":head,"files":[],"status":"clean"}));
+        return Ok(json!({"project":project,"head":head,"files":[],"status":"clean"}));
     }
     if names.split_terminator('\0').count() > 32 {
         return Err(limits());
@@ -290,7 +289,7 @@ pub fn run(args: Args) -> Result<Value> {
         }
     }
     let mut related = vec![];
-    let mut keys = selected.clone();
+
     for edge in graph["edges"].as_array().ok_or(Error::Incomplete)? {
         if edge["relation"] != "suggested" {
             continue;
@@ -298,14 +297,29 @@ pub fn run(args: Args) -> Result<Value> {
         for (a, b) in [("source", "target"), ("target", "source")] {
             let (from, to) = (edge[a].as_str().unwrap(), edge[b].as_str().unwrap());
             if selected.contains(from) {
-                keys.insert(to.to_owned());
-                related.push(json!({"from":from,"key":to,"terms":edge["terms"],"why":nodes[to]["metadata"]["why"],"implementation":nodes[to]["implementation"]}));
+                related.push(json!({"from":from,"key":to,"baseScore":edge["score"],"terms":edge["terms"],"why":nodes[to]["metadata"]["why"],"implementation":nodes[to]["implementation"]}));
             }
         }
     }
+    let decisions = if args.memory {
+        super::memory::lookup(&project, &files)?
+    } else {
+        vec![]
+    };
+    super::memory::rank(&mut related, &files, &decisions);
+    let mut keys: Vec<_> = selected.into_iter().collect();
+    for edge in &related {
+        let key = edge["key"].as_str().unwrap();
+        if !keys.iter().any(|k| k == key) {
+            keys.push(key.to_owned())
+        }
+    }
     let evidence = tests(&graph, &keys, &roots)?;
-    let mut report = json!({"head":head,"files":files,"related":related,"issues":graph["issues"],
+    let mut report = json!({"project":project,"head":head,"files":files,"related":related,"issues":graph["issues"],
         "tests":evidence.iter().map(|f|json!({"project":f["project"],"commit":f["commit"],"path":f["path"]})).collect::<Vec<_>>()});
+    if args.memory {
+        report["decisions"] = json!(decisions);
+    }
     let mut context = Value::Null;
     if let Some(path) = args.context {
         let text = read_source(&repo, &head, &path, 24000)?.ok_or_else(|| {

@@ -1,5 +1,6 @@
 .PHONY: test plan lint check-plan
 test: check-plan
+	python3 scripts/test_regression.py
 	cargo test --locked
 lint: check-plan
 	cargo fmt --check
@@ -56,3 +57,38 @@ code-map:
 code-demo:
 	cargo build --locked --bin cortex-code-mcp
 	python3 film/code-demo.py
+
+.PHONY: regression-loop
+regression-loop:
+	cargo build --locked
+	python3 scripts/regression.py --record
+
+.PHONY: compare-refresh
+compare-refresh:
+	cargo build --locked
+	python3 scripts/compare_probe.py tests/refresh-plan.json --base 5580864
+
+.PHONY: review-demo
+review-demo:
+	cargo build --locked
+	python3 scripts/compare_probe.py tests/refresh-plan.json --base 5580864 --capture-demo
+	python3 scripts/review_demo.py
+	node scripts/test-review-demo.cjs
+
+.PHONY: society society-batches society-live society-forum
+society-batches:
+	cargo build --locked --bin cortex-society
+	mkdir -p evidence-private
+	target/debug/cortex-society --seed 10000 --runs 1000 > evidence-private/society-replication.json
+
+society: society-batches
+	target/debug/cortex-society > evidence-private/society-local.json
+	node web/society/build.mjs --local
+
+society-forum: society-batches
+	python3 scripts/society.py
+	node web/society/build.mjs
+
+society-live: society-batches
+	node web/society/build.mjs --live
+	python3 scripts/society.py --live

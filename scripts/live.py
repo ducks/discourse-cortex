@@ -127,6 +127,76 @@ def recall():
     print("Fresh citation, UTF-8, old text, unrelated, deletion, move, revoke and restore passed")
 def mcp():
     subprocess.run(["cargo","test","--locked","--test","mcp","--","--ignored"],check=True,env=dict(os.environ)|env())
+def learning():
+    fixture("cross")
+    site.update(json.loads((root/"evidence-private/site.json").read_text()))
+    cfg=env(category="cross_source",write=True)|{"CORTEX_RELATED_CATEGORY_IDS":str(site["cross_target"])}
+    editor=env("editor",category="cross_source",write=True)|{"CORTEX_RELATED_CATEGORY_IDS":str(site["cross_target"])}
+    suffix=str(site["cross_source"])
+    a=call(*memory("Zephyr flight plan "+suffix,"Launch checklist for flight "+suffix),config=cfg)["topicId"]
+    b=call(*memory("Helsinki cluster "+suffix,"Cluster location in Finland "+suffix),
+           config=env(category="cross_target",write=True))["topicId"]
+    def hits(c=cfg):
+        return call("recall","Zephyr","--mode","hybrid","--explain",config=c)["hits"]
+    assert len(hits())==len(hits())==1
+    args=["useful",a,b,"--op",uuid.uuid4()]
+    call(*args,config=editor,error="access_denied")
+    receipt=call(*args,config=cfg)
+    assert call(*args,config=cfg)==receipt
+    result=hits()
+    assert [h["topicId"] for h in result]==[a,b]
+    assert result[1]["components"]["learned"][0]["posts"]==[receipt["postId"]]
+    assert not call("graph",config=cfg)["edges"]
+    repeat=call("useful",a,b,"--op",uuid.uuid4(),config=cfg)
+    latest=hits()[1]
+    assert latest["components"]["learned"][0]["posts"]==[repeat["postId"]]
+    assert latest["score"]==result[1]["score"]
+    assert len(hits(editor))==1
+    call("correct","--topic",a,"--base",1,"--text","Changed launch plan","--op",uuid.uuid4(),config=cfg)
+    assert len(hits())==1
+    print("Verified co-use, replay, access filtering, correction and separation from citations")
+
+def cross():
+    fixture("cross")
+    site.update(json.loads((root/"evidence-private/site.json").read_text()))
+    primary=env(category="cross_source",write=True)
+    related={"CORTEX_RELATED_CATEGORY_IDS":str(site["cross_target"])}
+    writer=primary|related
+    editor=env("editor",category="cross_source",write=True)|related
+    suffix=str(site["cross_source"])
+    a=call(*memory("Zephyr launch "+suffix,"Release review "+suffix),config=writer)["topicId"]
+    b=call(*memory("Hosting location "+suffix,"Helsinki cluster "+suffix),
+           config=env(category="cross_target",write=True))["topicId"]
+    def link(src,dst):
+        return ["associate","--topic",src,"--target",dst,"--relation","cites","--op",uuid.uuid4()]
+    def hits(cfg):
+        return call("recall","Zephyr","--mode","graph","--explain",config=cfg)["hits"]
+    assert [h["topicId"] for h in hits(writer)]==[a]
+    args=link(a,b)
+    call(*args,config=primary,error="access_denied")
+    call(*link(b,a),config=writer,error="access_denied")
+    call("correct","--topic",b,"--base",1,"--text","Forbidden correction","--op",uuid.uuid4(),
+         config=writer,error="access_denied")
+    receipt=call(*args,config=writer)
+    assert call(*args,config=writer)==receipt
+    graph=call("graph",config=writer)
+    assert {n["topicId"]:n["categoryId"] for n in graph["nodes"]}=={a:site["cross_source"],b:site["cross_target"]}
+    assert [(e["source"],e["target"]) for e in graph["edges"]]==[(a,b)]
+    result=hits(writer)
+    assert [h["topicId"] for h in result]==[a,b]
+    assert result[1]["components"]["lexical"]==0 and "Helsinki" in result[1]["excerpt"]
+    assert call("recall","Helsinki",config=writer)["hits"][0]["categoryId"]==site["cross_target"]
+    assert "categoryId" not in hits(primary)[0]
+    for cfg in [primary,editor]:
+        visible=call("graph",config=cfg)
+        assert not visible["edges"] and [n["topicId"] for n in visible["nodes"]]==[a]
+        assert [h["topicId"] for h in hits(cfg)]==[a]
+        assert not call("recall","Helsinki",config=cfg)["hits"]
+    call(*link(a,b),config=editor,error="access_denied")
+    call("reinforce","--topic",b,"--edge",2,"--delta",1,"--op",uuid.uuid4(),
+         config=writer,error="access_denied")
+    print("Verified cross-category activation, provenance, replay, primary writes and restricted visibility")
+
 def links():
     fixture("links")
     site.update(json.loads((root/"evidence-private/site.json").read_text()))
@@ -267,5 +337,100 @@ def feedback():
     split(.75)
     fixture("drop-feedback")
     split(1.25)
+def review_memory():
+    import tempfile
+    assert os.environ["CORTEX_DISPOSABLE_ORIGIN"] == base.rstrip("/")
+    fixture("review")
+    site.update(json.loads((root/"evidence-private/site.json").read_text()))
+    cfg=env(category="review",write=True)
+    reader=env(category="review") | {"PATH":os.environ["PATH"]}
+    with tempfile.TemporaryDirectory() as folder:
+        project=Path(folder)/"sample"
+        project.mkdir()
+        os.chdir(project)
+        def git(*args):
+            subprocess.run(["git", "-c", "user.name=Cortex Fixture",
+                            "-c", "user.email=fixture@example.invalid", *args],
+                           check=True, capture_output=True)
+        peers={"alpha":"durable event delivery cursor", "beta":"recover missed edits offline"}
+        for name,terms in [*peers.items(),("sample"," ".join(peers.values()))]:
+            directory=Path(folder)/name
+            directory.mkdir(exist_ok=True)
+            os.chdir(directory)
+            git("init","-b","main")
+            if name=="sample":
+                for path in ["one.rs","two.rs"]:
+                    Path(path).write_text("before")
+            else:
+                Path("tests").mkdir()
+                Path("tests/recovery.rs").write_text("test "+name)
+            git("add","-A")
+            git("commit","-m","fixture")
+            head=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+            Path(".arf/specs").mkdir(parents=True)
+            Path(".arf/specs/test.arf").write_text(
+                f"what='{terms}'\nwhy='Review'\n[context]\ncommit='{head}'\n")
+            git("add","-A")
+            git("commit","-m","spec")
+        for name in ["one.rs","two.rs"]:
+            Path(name).write_text("sensitive patch")
+        query=["review","--diff","--preview","--repo","../alpha","--repo","../beta","--path"]
+        report=call(*query,"one.rs",config={"PATH":os.environ["PATH"]})
+        Path("report.json").write_text(json.dumps(report))
+        for verdict in ["rejected","accepted"]:
+            args=["review-decision","--report","report.json","--path","one.rs",
+                  "--verdict",verdict,"--op",str(uuid.uuid4()),"--finding","Verify reconnect",
+                  "--reason","Private rationale "+verdict]
+            draft=call(*args,config=reader)
+            assert draft["status"]=="draft" and "sensitive patch" not in json.dumps(draft)
+            call(*args,"--publish",config=reader,error="access_denied")
+            receipt=call(*args,"--publish",config=cfg)
+            assert receipt["status"]=="published"
+            assert call(*args,"--publish",config=cfg)==receipt
+            call(*args[:-1],"different reason","--publish",config=cfg,error="conflict")
+        current=call(*query,"one.rs","--memory",config=reader)
+        assert [v["source"]["verdict"] for v in current["decisions"]]==["rejected","accepted"]
+        assert current["decisions"][-1]["url"]==receipt["url"]
+        assert "Private rationale" not in current["prompt"]
+        assert not call(*query,"two.rs","--memory",config=reader)["decisions"]
+        assert not call(*query,"one.rs","--memory",config=reader|{"CORTEX_EDITOR_IDS":str(site["editor"]["id"])})["decisions"]
+        corrected=call("correct","--topic",receipt["topicId"],"--base",1,
+                       "--text","Updated review rationale","--op",str(uuid.uuid4()),config=cfg)
+        change=call(*query,"one.rs","--memory",config=reader)["decisions"][-1]
+        assert change["url"]==corrected["url"] and change["text"]=="Updated review rationale"
+        def ranked(path="one.rs",config=reader):
+            return call(*query,path,"--memory",config=config)
+        assert current["related"]==report["related"]
+        assert [f["project"] for f in report["tests"]]==["alpha","beta"]
+        pair=report["related"][1]
+        def vote(verdict):
+            args=["review-decision","--report","report.json","--path","one.rs",
+                  "--verdict",verdict,"--op",str(uuid.uuid4()),"--finding","Verify reconnect",
+                  "--reason","Private ranking decision","--from",pair["from"],"--related",pair["key"]]
+            call(*args[:-1],"other/spec:test",config=reader,error="validation_failed")
+            return call(*args,"--publish",config=cfg)["topicId"]
+        accepted=vote("accepted")
+        boosted=ranked()
+        top=boosted["related"][0]
+        assert top["key"]==pair["key"] and top["feedback"]=={"accepted":[accepted],"rejected":[],"weight":1.25}
+        assert top["score"]==top["baseScore"]*1.25
+        assert [f["project"] for f in boosted["tests"]]==["beta","alpha"]
+        assert boosted["prompt"].index("test beta") < boosted["prompt"].index("test alpha")
+        assert "Private ranking decision" not in boosted["prompt"]
+        assert ranked("two.rs")["related"]==report["related"]
+        assert ranked(config=reader|{"CORTEX_EDITOR_IDS":str(site["editor"]["id"])})["related"]==report["related"]
+        rejected=vote("rejected")
+        lowered=ranked()
+        assert lowered["related"][1]["feedback"]=={"accepted":[],"rejected":[rejected],"weight":0.75}
+        assert lowered["tests"]==report["tests"]
+        assert call(*query,"one.rs",config={"PATH":os.environ["PATH"]})["related"]==report["related"]
+        print("Verified scoped ranking, replacement and ordered peer tests")
+        os.chdir(root)
+        other=project.rename(Path(folder)/"other")
+        os.chdir(other)
+        assert not call(*query,"one.rs","--memory",config=reader)["decisions"]
+        os.chdir(root)
+        print("Verified review drafts, replay, conflicts, corrections, citations, project, path and editor isolation")
+
 if __name__=="__main__":
     globals()[sys.argv[1]]()

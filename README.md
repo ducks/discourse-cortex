@@ -1,10 +1,30 @@
 # Discourse Cortex
 
+[Explore Common Ground](docs/society.md), a four-way experiment in cooperation with a live Discourse ledger and offline replay.
+
 [Run the cross-project demo](film/code-demo.md) to trace a single Rust line to a test in another repository.
+
+[Show the generated browser test](docs/code.md#show-the-browser-comparison) in a standalone before-and-after replay.
 
 Rust CLI and stdio MCP server for a human-editable memory category on headless Discourse. Specs 001 through 010 cover publication, correction, directed associations and cited recall. The forum is the only durable store. Every tool call reads the current viewer's visible data.
 
 For an existing forum, [discovery mode](docs/discovery.md) builds a read-only graph directly from ordinary discussions. It requires no Cortex markers or editor list.
+
+Try [hybrid recall](docs/038-hybrid-recall.md) with a saved Meta snapshot or the configured forum.
+
+    cortex meta evidence-private/meta-expanded.json --query "collaboratively edit a post" --mode hybrid
+    cortex recall "collaboratively edit a post" --mode hybrid --explain
+
+The snapshot is local and excluded from Git. The CLI and MCP recall also accept
+[explore](docs/040-term-discovery.md) for automatic suggestions. Lexical remains
+the default for recall. Discovery [refreshes affected graph rows](docs/037-incremental-index.md)
+after verifying the viewer's snapshot.
+
+In trusted write mode the CLI can [confirm useful results](docs/039-confirmed-use.md).
+For example, `cortex useful 101 202 --op UUID` publishes both topic and head
+post IDs in a reply on 101. Use a fresh canonical UUID and choose topics
+whose identifiers can be shared with that audience. [Learned weights](docs/041-consolidation.md)
+fade with later confirmations. Search alone writes nothing.
 
 [Explore code history](docs/code.md) to trace a committed line back to ARF specs, reasoning records, dependencies, changed tests and supporting evidence.
 
@@ -32,7 +52,7 @@ The CLI also offers list, inspect, resolve, remember and correct. Use --help for
 
 ## Limits
 
-One identity and category per process. A full read is bounded to 50 topics, 200 posts per topic, 8 MiB of JSON and 30 seconds. Repeated scans can hit server rate limits. A conflicted thread is excluded and the response status reports conflict. A removed correction may expose a previous assertion again. Only the original author ID is visible on edits. Trust the forum's editing policy.
+One identity and one primary category per process. Set CORTEX_RELATED_CATEGORY_IDS for [cross-category memory](docs/cross-category.md). A full read is bounded to 50 topics, 200 posts per topic, 8 MiB of JSON and 30 seconds. Repeated scans can hit server rate limits. A conflicted thread is excluded and the response status reports conflict. A removed correction may expose a previous assertion again. Only the original author ID is visible on edits. Trust the forum's editing policy.
 
 ## Evidence and next steps
 
@@ -50,7 +70,7 @@ Run `nix-shell --run 'make lint test'` with the ARF worktree mounted. ARF specs 
     cortex associate --topic 41 --target 52 --relation depends_on --op 380d7da1-55a3-4518-9f46-2e0cd3db3d01
     cortex graph
 
-Use topic IDs for two visible memories in the configured category. Relations are related, cites and depends_on. An explicit association is a visible reply on the source topic. People who can read the source can read the target ID in that reply even if access later changes. The graph omits unavailable targets and their edges. Repeated links use the earliest trusted visible reply as the anchor. Cycles are allowed. Run make live-links with the disposable fixture to test against real posts.
+Use two visible memory topics with the source in the primary category. Relations are related, cites and depends_on. An explicit association is a visible reply on the source topic. People who can read the source can read the target ID in that reply even if access later changes. The graph omits unavailable targets and their edges. Repeated links use the earliest trusted visible reply as the anchor. Cycles are allowed. Run make live-links with the disposable fixture to test against real posts.
 
 ## Two-hop recall
 

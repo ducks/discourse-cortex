@@ -7,6 +7,8 @@ pub enum Mode {
     #[default]
     Lexical,
     Graph,
+    Hybrid,
+    Explore,
 }
 
 #[derive(Debug, Default, Serialize)]

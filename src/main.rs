@@ -11,10 +11,14 @@ enum Command {
     Code(cortex::code::Args),
     /// Trace tracked changes to ARF decisions and related tests
     Review(cortex::code::review::Args),
+    /// Draft or publish a human review decision from a saved report
+    ReviewDecision(cortex::code::memory::Args),
     Meta {
         file: std::path::PathBuf,
         #[arg(long)]
         query: Option<String>,
+        #[arg(long, value_enum, default_value = "graph", requires = "query")]
+        mode: cortex::activation::Mode,
         #[arg(long, conflicts_with = "query")]
         investigate: bool,
     },
@@ -29,6 +33,13 @@ enum Command {
         op: String,
     },
     Graph,
+    /// Confirm memories used together. All selected IDs appear on the first topic.
+    Useful {
+        #[arg(num_args=2..=5,required=true)]
+        ids: Vec<u64>,
+        #[arg(long)]
+        op: String,
+    },
     Associate {
         #[arg(long)]
         topic: u64,
@@ -86,6 +97,9 @@ enum Command {
 }
 fn run() -> Result<Value> {
     let args = Args::parse();
+    if let Command::ReviewDecision(args) = args.command {
+        return cortex::code::memory::run(args);
+    }
     if let Command::Review(args) = args.command {
         return cortex::code::review::run(args);
     }
@@ -96,6 +110,7 @@ fn run() -> Result<Value> {
         file,
         query,
         investigate,
+        mode,
     } = args.command
     {
         let bytes = std::fs::read(file).map_err(|_| cortex::Error::Invalid)?;
@@ -106,20 +121,22 @@ fn run() -> Result<Value> {
         return cortex::discovery::project(
             &url::Url::parse("https://meta.discourse.org/").unwrap(),
             topics,
-            query
-                .as_deref()
-                .map(|q| (q, cortex::activation::Mode::Graph, 10, true)),
+            query.as_deref().map(|q| (q, mode, 10, true)),
         );
     }
     let mut f = Forum::connect(Config::env()?)?;
     match args.command {
-        Command::Review(_) | Command::Code(_) | Command::Meta { .. } => unreachable!(),
+        Command::ReviewDecision(_)
+        | Command::Review(_)
+        | Command::Code(_)
+        | Command::Meta { .. } => unreachable!(),
         Command::Reinforce {
             topic,
             edge,
             delta,
             op,
         } => f.reinforce(topic, edge, delta, &op),
+        Command::Useful { ids, op } => f.useful(&ids, &op),
         Command::Graph => f.graph(),
         Command::Associate {
             topic,

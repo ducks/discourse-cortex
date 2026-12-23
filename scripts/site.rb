@@ -16,6 +16,18 @@ when "native-edit", "native-move", "native-delete"
   else
     topic.trash!(system)
   end
+when "cross"
+  data = JSON.parse(File.read(path))
+  private_group = Group.find_or_create_by!(name: "cortexlinkwriters")
+  writer = User.find(data.fetch("writer").fetch("id"))
+  private_group.add(writer) unless private_group.users.exists?(writer.id)
+  {"cross_source" => group, "cross_target" => private_group}.each do |key, audience|
+    category = Category.new(name: "Cross #{SecureRandom.hex(5)}", user: system)
+    category.set_permissions(audience => :full)
+    category.save!
+    data[key] = category.id
+  end
+  File.write(path, data.to_json)
 when "discovery"
   data = JSON.parse(File.read(path))
   category = Category.new(name: "Discovery #{SecureRandom.hex(4)}", user: system)
@@ -37,13 +49,13 @@ when "drop-feedback"
   vote = topic.posts.where(user_id: data["editor"]["id"]).order(post_number: :desc).first!
   abort unless vote.raw.start_with?("Cortex v1 reinforce ")
   vote.trash!(system)
-when "links", "hide-link", "show-link"
+when "links", "review", "society", "hide-link", "show-link"
   data = JSON.parse(File.read(path))
-  if ENV["FIXTURE"] == "links"
+  if %w[links review society].include?(ENV["FIXTURE"])
     category = Category.new(name: "Graph test #{SecureRandom.hex(4)}", user: system)
     category.set_permissions(group => :full)
     category.save!
-    data["links"] = category.id
+    data[ENV["FIXTURE"]] = category.id
     File.write(path,data.to_json)
   else
     topic = Topic.find_by!(category_id: data["links"], title: "Graph middle #{data["links"]}")

@@ -1,0 +1,12 @@
+{
+  "actions": [
+    "search",
+    "draft",
+    "refresh"
+  ],
+  "checks": [
+    "request",
+    "results"
+  ],
+  "quote": "+ function refresh(){return load(!!activeQuery,activeQuery)}"
+}

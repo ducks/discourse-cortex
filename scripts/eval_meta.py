@@ -30,7 +30,7 @@ if len(set(queries)) != len(cases) or any(len(q.splitlines()) != 1 for q in quer
 proc = subprocess.run([root/"target/debug/examples/eval_meta"], text=True, check=True,
                       input=json.dumps(topics)+"\n"+"\n".join(queries)+"\n", stdout=subprocess.PIPE)
 rankings = [json.loads(line) for line in proc.stdout.splitlines()]
-modes = ["lexical", "graph", "pinned", "guarded"]
+modes = ["lexical", "graph", "hybrid","explore", "pinned", "guarded"]
 
 def rank(hits, target):
     return next((i for i, (t, _) in enumerate(hits, 1) if t == target), None)
