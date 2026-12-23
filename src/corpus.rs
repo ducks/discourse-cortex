@@ -34,7 +34,7 @@ impl Forum {
             scores.insert(id, rank::score(&terms, &t.title, &text));
             heads.insert(id, (index, text));
         }
-        if matches!(mode, Mode::Hybrid) {
+        if matches!(mode, Mode::Hybrid | Mode::Explore) {
             let docs: BTreeMap<_, _> = network
                 .nodes
                 .iter()
@@ -56,6 +56,7 @@ impl Forum {
                 docs.iter().map(|(&id, d)| (id, d)).collect(),
                 &terms,
                 &edges,
+                matches!(mode, Mode::Explore),
             );
             if !ranked.is_empty() {
                 self.verify_network(&network)?;
@@ -87,7 +88,7 @@ impl Forum {
         }
         let mut hits = Vec::new();
         let mut activated = match mode {
-            Mode::Lexical | Mode::Hybrid => None,
+            Mode::Lexical | Mode::Hybrid | Mode::Explore => None,
             Mode::Graph => {
                 let edges = network
                     .edges

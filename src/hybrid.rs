@@ -1,3 +1,4 @@
+mod suggest;
 use crate::activation::propagate;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
@@ -79,19 +80,26 @@ pub(crate) fn rank(
     docs: BTreeMap<u64, &Document>,
     q: &BTreeSet<String>,
     edges: &[Edge],
+    explore: bool,
 ) -> BTreeMap<u64, (f64, Value)> {
     let scores = bm25(&docs, q);
     let peak = scores.values().copied().fold(0., f64::max);
     if peak == 0. {
         return BTreeMap::new();
     }
-    let allowed: Vec<_> = edges
+    let mut allowed: Vec<_> = edges
         .iter()
         .copied()
         .filter(|(a, b, w)| {
             docs.contains_key(a) && docs.contains_key(b) && w.is_finite() && *w > 0.
         })
         .collect();
+    let suggestions = if explore {
+        suggest::suggest(&docs)
+    } else {
+        vec![]
+    };
+    allowed.extend(suggestions.iter().map(|e| (e.source, e.target, e.weight)));
     let page = walk(&scores, &allowed);
     let max_page = page.values().copied().fold(0., f64::max);
     let seeds = scores
@@ -107,13 +115,16 @@ pub(crate) fn rank(
         let pagerank = page[&id] / max_page;
         let score = 0.6 * bm + 0.25 * activation + 0.15 * pagerank;
         if score > 0. {
-            result.insert(
-                id,
-                (
-                    score,
-                    json!({"bm25":bm,"activation":activation,"pagerank":pagerank}),
-                ),
-            );
+            let mut components = json!({"bm25":bm,"activation":activation,"pagerank":pagerank});
+            if explore {
+                components["suggestions"] = json!(
+                    suggestions
+                        .iter()
+                        .filter(|e| e.target == id && page[&e.source] > 0.)
+                        .collect::<Vec<_>>()
+                );
+            }
+            result.insert(id, (score, components));
         }
     }
     result
@@ -125,8 +136,8 @@ fn beyond_two_hops_and_visible_only() {
     let b = Document::default();
     let docs = BTreeMap::from([(1, &a), (2, &b), (3, &b), (4, &b)]);
     let edges = [(1, 2, 1.), (2, 3, 1.), (3, 4, 1.), (2, 99, 9.), (4, 1, 1.)];
-    assert!(rank(docs.clone(), &crate::rank::words("missing"), &edges).is_empty());
-    let r = rank(docs, &crate::rank::words("seed"), &edges);
+    assert!(rank(docs.clone(), &crate::rank::words("missing"), &edges, false).is_empty());
+    let r = rank(docs, &crate::rank::words("seed"), &edges, false);
     assert_eq!(r.len(), 4);
     assert_eq!(r[&4].1["activation"], 0.);
     assert!(r[&4].0 > 0. && r[&1].0 > r[&2].0);

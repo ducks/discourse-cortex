@@ -333,7 +333,7 @@ impl Index {
             .iter()
             .map(|e| (e.source, e.target, e.weight))
             .collect();
-        let mut hybrid = if matches!(mode, Mode::Hybrid) {
+        let mut hybrid = if matches!(mode, Mode::Hybrid | Mode::Explore) {
             crate::hybrid::rank(
                 scores
                     .keys()
@@ -341,6 +341,7 @@ impl Index {
                     .collect(),
                 &terms,
                 &weighted,
+                matches!(mode, Mode::Explore),
             )
         } else {
             BTreeMap::new()
@@ -354,7 +355,7 @@ impl Index {
         for (id, lexical) in scores {
             let score = match mode {
                 Mode::Graph => trace.get(&id).map_or(0., |a| a.total()),
-                Mode::Hybrid => hybrid.get(&id).map_or(0., |a| a.0),
+                Mode::Hybrid | Mode::Explore => hybrid.get(&id).map_or(0., |a| a.0),
                 Mode::Lexical => lexical as f64,
             };
             if score <= 0. {
