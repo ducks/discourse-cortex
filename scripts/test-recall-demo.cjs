@@ -14,6 +14,17 @@ const report=require("../evidence-private/meta-expanded-report.json");
   const cards=page.locator("article");
   assert.equal(await cards.last().locator(".match").getAttribute("href"),"https://meta.discourse.org/t/-/167583/1");
   await page.screenshot({path:"evidence-private/recall-demo.png",fullPage:true});
+  const summary=page.locator("#summary"),totals=page.locator("#totals");
+  assert.match(await summary.innerText(),/Hybrid ranked the target first/);
+  const baseline=await totals.innerText();
+  assert.match(baseline,/17 of 24/);
+  assert.match(baseline,/20 of 24/);
+  await page.getByRole("button",{name:"Graph wins"}).click();
+  assert.match(await summary.innerText(),/Graph ranked the target fifth/);
+  assert.equal(await totals.innerText(),baseline);
+  await page.getByRole("button",{name:"No answer"}).click();
+  assert.match(await summary.innerText(),/Selective returned no results/);
+  assert.match(await totals.innerText(),/4 of 4/);
   for(const mode of ["lexical","graph","hybrid","explore","selective"]){
    await cards.last().locator("select").selectOption(mode);
    const rows=await page.evaluate(()=>{

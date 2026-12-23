@@ -32,8 +32,8 @@ const fs=require("node:fs/promises");
     await point(page.locator(name==="No answer"?".blank":".match").first());
     await wait(4200);
   }
-  await point(page.locator("article").last().locator(".stats"));
-  await wait(2200);
+  await point(page.locator("#totals .stats").last());
+  await wait(4000);
   await page.close();
   file=await page.video().path();
  }finally{await browser.close()}

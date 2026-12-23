@@ -15,8 +15,14 @@ header{padding-bottom:20px;border-bottom:1px solid #c9d1c9}
 .mark span{color:#677673;font-weight:550}
 small,.caps,aside,b{font:600 12px/1.4 monospace;letter-spacing:.06em;text-transform:uppercase}
 small{color:#54706a}
-h1{font-size:clamp(28px,3vw,42px);line-height:1.16;letter-spacing:-.045em;margin:0 0 18px}
-section{padding:26px 0 22px}
+h1{font-size:clamp(28px,3vw,42px);line-height:1.16;letter-spacing:-.045em;margin:0 0 5px}
+section{padding:18px 0 14px}
+.intro{margin:0 0 14px;color:#415d55}
+#summary{font:750 18px/1.4 Manrope;letter-spacing:-.02em;text-transform:none;color:#152d2a;margin:0 0 3px}
+#benchmark{margin-top:20px;border-top:1px solid #bdcbc2;padding:14px 0 0}
+#benchmark h2{font-size:19px;letter-spacing:-.035em;margin:0}
+#benchmark p{font-size:14px;margin:3px 0 10px;color:#415d55}
+#benchmark strong{color:#154c40}
 button,select{color:inherit;background:white;font:inherit;border:1px solid #ced7d1;border-radius:9px;cursor:pointer;padding:9px 14px}
 button:hover,select:hover,.row:hover{background:#e9f4ee}
 button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #ad6302}
@@ -36,7 +42,7 @@ article+article .top{background:#143f38;color:white}
 .top select{border:none;padding:2px 4px;background:transparent;font-weight:800;font-size:20px;max-width:65%}
 option{color:#17302d;background:white}
 .top div+div{font-size:13px;margin:6px 4px 0;opacity:.88}
-.row{min-height:59px;padding:9px 20px;border-bottom:1px solid #e8ebe7;color:inherit;text-decoration:none;font-size:15px;line-height:1.35;font-weight:670}
+.row{min-height:51px;padding:9px 20px;border-bottom:1px solid #e8ebe7;color:inherit;text-decoration:none;font-size:15px;line-height:1.35;font-weight:670}
 .row span{flex:1;overflow-wrap:anywhere}
 .row b{color:#6d827d}
 .row em{color:#667973;font-style:normal;font-size:16px}
@@ -44,7 +50,7 @@ option{color:#17302d;background:white}
 .row.match b,.row.match em{color:#144830}
 .blank{padding:46px 28px;font-size:17px}
 .blank strong{display:block;font-size:24px;margin-bottom:9px}
-.stats{padding:14px 20px 17px;background:#fbfcfa;margin-top:auto;border-top:1px solid #e2e8e1;font-size:14px}
+.stats{padding:11px 18px;background:#e6ece5;border-radius:12px;font-size:14px}
 article{display:flex;flex-direction:column}
 .track{height:6px;background:#e0e8e1;border-radius:4px;margin:9px 0}
 .track div{height:100%;background:#17806a;border-radius:4px}
@@ -54,16 +60,22 @@ footer{padding-top:15px;color:#48635e;font-size:13px}
 <main>
 <header><div class="mark"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#143f38"/><path d="M25 10 11 18 25 26" stroke="#d8f6b8" fill="none" stroke-width="2"/><g fill="#d8f6b8"><circle cx="25" cy="10" r="4"/><circle cx="11" cy="18" r="4"/><circle cx="25" cy="26" r="4"/></g></svg>Cortex <span>/ Recall lab</span></div><small id="source"></small></header>
 <section><h1>Which search finds the right discussion?</h1>
+<p class="intro">Compare how two methods rank the same Discourse topics. Green marks the discussion we expected to find.</p>
 <nav><button id="prev" aria-label="Previous query">←</button><select id="case" aria-label="Recorded query"></select><button id="next" aria-label="Next query">→</button><small id="count"></small></nav>
 <div id="examples"></div></section>
-<aside id="expected" aria-live="polite"></aside>
+<aside aria-live="polite"><p id="summary"></p><div id="expected"></div></aside>
 <div class="grid"><article></article><article></article></div>
+<section id="benchmark">
+<h2>Overall results across all 28 searches</h2>
+<p>We picked a target topic for 24 searches and expected no results for 4. These totals change only when you switch methods.</p>
+<div class="grid" id="totals"></div>
+</section>
 <footer><span>Offline replay of 28 labeled queries · Links open the original Meta posts.</span><span>Rust ranking · No LLM or embeddings</span></footer>
 </main>
 <script>
 const data=REPLAY_DATA;
 const scenarios=data.cases, picker=document.querySelector('#case');
-const descriptions={lexical:'Counts matching words in titles and posts.',graph:'Follows links from word matches for two hops.',hybrid:'Combines BM25, two-hop activation and PageRank.',selective:'Requires a majority of less common terms in one topic.',explore:'Adds connections from rare shared terms to hybrid.'};
+const descriptions={lexical:'Counts matching words in titles and posts.',graph:'Starts with word matches and follows links up to two steps.',hybrid:'Weighs distinctive words and connections between topics.',selective:'Requires a majority of less common terms in one topic.',explore:'Adds connections from rare shared terms to hybrid.'};
 const names={graph:'Graph',lexical:'Keywords',hybrid:'Hybrid',selective:'Selective',explore:'Explore'};
 const modes=['graph','hybrid'];
 const make=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;return el};
@@ -84,12 +96,30 @@ for(const [title,q,m] of examples){
  document.querySelector('#examples').append(b)
 }
 const rank=(c,m)=>c.hits[m].findIndex(pair=>pair[0]===c.expected)+1;
+function describe(c){
+ const [a,b]=modes, left=names[a], right=names[b];
+ const position=['','first','second','third','fourth','fifth'];
+ const outcome=m=>!c.hits[m].length?'returned no results':
+  !c.expected?'returned unrelated results':
+  rank(c,m)?'ranked the target '+position[rank(c,m)]:'missed the target in its top five';
+ const intro=c.expected?'':'This search has no expected match. ';
+ if(a===b)return intro+left+' '+outcome(a)+'.';
+ if(outcome(a)===outcome(b))return intro+'Both methods '+outcome(a).replace('its','their')+'.';
+ if(rank(c,a)&&rank(c,b))return left+' '+outcome(a)+' and '+right+' ranked it '+position[rank(c,b)]+'.';
+ if(c.expected&&rank(c,a)!==rank(c,b)){
+  const [hit,miss]=rank(c,a)?[a,b]:[b,a];
+  return names[hit]+' '+outcome(hit)+'. '+(c.hits[miss].length?'It was outside '+names[miss]+'’s top five.':names[miss]+' returned no results.');
+ }
+ return intro+left+' '+outcome(a)+'. '+right+' '+outcome(b)+'.';
+}
 function render(){
  const i=picker.selectedIndex,c=scenarios[i];
  document.querySelector('#count').textContent=(i+1)+' / '+scenarios.length;
  document.querySelectorAll('#examples button').forEach((b,k)=>b.setAttribute('aria-pressed',String(examples[k][1]===c.query)));
  const expected=document.querySelector('#expected');
- expected.textContent=c.expected?'Labeled topic':'No relevant topic in the labeled set';
+ document.querySelector('#summary').textContent=describe(c);
+ expected.textContent=c.expected?'Target topic':'';
+ document.querySelector('#totals').replaceChildren();
  if(c.expected)expected.append(cite(c.expected,1,data.titles[c.expected]));
  document.querySelectorAll('article').forEach((card,k)=>{
   const m=modes[k], hits=c.hits[m], pos=rank(c,m);
@@ -113,7 +143,10 @@ function render(){
   const found=positive.filter(x=>rank(x,m)).length;
   const held=negative.filter(x=>!x.hits[m].length).length;
   const bar=make('div','');bar.className='track';bar.append(make('div',''));bar.firstChild.style.width=100*found/positive.length+'%';
-  stats.append(make('strong',found+' / '+positive.length+' expected topics found in the top five'),bar,make('span',held+' / '+negative.length+' no-answer queries returned nothing'));card.append(stats)
+  const heading=make('div','');heading.className='between';
+  heading.append(make('strong',names[m]),make('span',found+' of '+positive.length+' targets in the top five'));
+  stats.append(heading,bar,make('span','Correctly withheld results on '+held+' of '+negative.length+' searches with no match.'));
+  document.querySelector('#totals').append(stats)
  })
 }
 picker.onchange=render;

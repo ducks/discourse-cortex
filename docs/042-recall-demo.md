@@ -4,7 +4,12 @@ Run make recall-demo in the Nix shell with the local expanded Meta snapshot,
 Playwright, web dependencies and Chromium available. Set CHROMIUM to the
 browser executable when needed. Open evidence-private/recall-demo.html.
 
-Choose any of 28 recorded queries and change either column. The artifact
+Choose any of 28 recorded queries and change either column. The summary
+above the columns compares the methods on the selected query. Green
+highlights the expected discussion. Overall results below the columns
+cover all 28 searches, so switching queries leaves those totals unchanged.
+
+The artifact
 contains query labels, topic titles, IDs and post numbers. Only opening a
 citation leaves the file. Anyone with the file can read that data. Use the
 public Meta snapshot only. To record the short walkthrough, run
